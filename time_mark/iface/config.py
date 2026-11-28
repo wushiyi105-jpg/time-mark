@@ -2,6 +2,7 @@
 
 PRODUCT = {
   "name": "Time Mark",
+  "scope": "local",
   "slug": "time-mark",
   "pkg": "time_mark",
   "cn": "时间点意见",
