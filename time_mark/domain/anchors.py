@@ -57,7 +57,7 @@ def _version(project: dict[str, Any], version_id: str) -> dict[str, Any]:
     for version in project.get("versions", []):
         if version["id"] == version_id:
             return version
-    raise DomainError(f"找不到视频版本：{version_id}")
+    raise DomainError(f"未知版本：{version_id}")
 
 
 def validate_range(version: dict[str, Any], start: Any, end: Any) -> tuple[int, int]:

@@ -150,6 +150,8 @@ def workbench(request: Request):
             candidate = str(rec["fields"].get("version", ""))
             if any(v["id"] == candidate for v in project["versions"]):
                 selected = candidate
+    if selected and not any(v["id"] == selected for v in project["versions"]):
+        return _render_workbench(request, project, selected=None, error=f"未知版本：{selected}", status_code=400)
     return _render_workbench(request, project, selected=selected, values=values, draft=draft, notice=notice, anchor=anchor)
 
 
@@ -267,19 +269,6 @@ def record_list(request: Request):
     return TEMPLATES.TemplateResponse(request, "list.html", {"records": _recent(40)})
 
 
-@app.get("/app/records/{record_id}", response_class=HTMLResponse)
-def record_detail(request: Request, record_id: str):
-    rec = store.get(record_id)
-    if rec is None:
-        return PlainTextResponse("记录不存在", status_code=404)
-    project = rec["fields"]
-    try:
-        data = view(project, project.get("selected_version"))
-    except DomainError:
-        data = None
-    return TEMPLATES.TemplateResponse(request, "record.html", {"rec": rec, "data": data, "project": project})
-
-
 @app.get("/app/records/{record_id}.md", response_class=PlainTextResponse)
 def export_record_md(record_id: str):
     rec = store.get(record_id)
@@ -297,6 +286,19 @@ def export_record_csv(record_id: str):
     content = rec["result"].get("artifact", {}).get("content", "")
     return PlainTextResponse(content, media_type="text/csv; charset=utf-8",
                              headers={"Content-Disposition": f'attachment; filename="{record_id}.csv"'})
+
+
+@app.get("/app/records/{record_id}", response_class=HTMLResponse)
+def record_detail(request: Request, record_id: str):
+    rec = store.get(record_id)
+    if rec is None:
+        return PlainTextResponse("记录不存在", status_code=404)
+    project = rec["fields"]
+    try:
+        data = view(project, project.get("selected_version"))
+    except DomainError:
+        data = None
+    return TEMPLATES.TemplateResponse(request, "record.html", {"rec": rec, "data": data, "project": project})
 
 
 def _markdown(result: dict[str, Any]) -> str:
