@@ -4,10 +4,15 @@
 <main class="shell narrow">
   <section class="hero small"><span class="rule">帮助</span><h1>怎么开始，失败了怎么找回</h1></section>
   <section class="pad prose">
-    <h3>三步</h3><ol><li>在工作台点「填入样例」，先看一遍结果。</li><li>换成自己的真实单据；错误会指出哪一列、哪一行。</li><li>打开记录页导出 CSV 或 Markdown，带走差异单。</li></ol>
-    <h3>数据在哪</h3><p>默认在 <code>data/{{ p.repo }}.db</code>；可用环境变量改路径。导出的文件由记录页生成，不额外复制隐私字段。</p>
-    <h3>模型没接入</h3><p>AI 助手会退回本地规则建议；所有结果都能在手工表单里改完再保存。模型 Key 由使用者自己配置。</p>
-    <h3>支持</h3><p>在 GitHub 仓开 Issue，附上记录 ID 和复现输入；不要贴 Key 或隐私原文。</p>
+    <h3>三步</h3>
+    <ol>
+      <li>打开审片台，点 V1 / V2 切换版本；视频与意见按版本分开。</li>
+      <li>在播放器停住，点「从播放位置取起点 / 取终点」，写意见并提交。非法区间会留在表单并提示。</li>
+      <li>在右侧标已处理 / 送复核；导出 CSV 或 Markdown 给剪辑师。每次操作写入快照，可回查。</li>
+    </ol>
+    <h3>数据在哪</h3><p>默认在 <code>data/time-mark.db</code>，视频在 <code>static/videos</code>，上传的新版本在 <code>data/uploads</code>。可用 <code>TIME_MARK_DB</code> 改数据库路径；压缩包不复制模型 Key。</p>
+    <h3>模型没接入</h3><p>AI 助手只提出候选字段；没配置模型时保留原文，直接手填。真实连接由使用者自己填 Base URL、模型名和 Key 后测试。</p>
+    <h3>支持</h3><p>在 GitHub 仓开 Issue，附快照 ID、版本号和复现步骤；不要贴 Key 或未脱敏的客户视频。</p>
   </section>
 </main>
 {% endblock %}

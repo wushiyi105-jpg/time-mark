@@ -1,65 +1,70 @@
 {% extends "base.html" %}
 {% block title %}AI 助手 · {{ p.name }}{% endblock %}
 {% block body %}
-<section class="pagehead">
-  <p class="eyebrow">AI 助手 · 只填字段，不代替提交</p>
-  <h1>让 AI 先整理，再核对提交。</h1>
-  <p class="lede">模型只从你给的原文里提字段；每条都标“待确认”，保存仍走原来的校验。没有配置模型时不会用本地规则假装 AI。</p>
-</section>
+<main class="shell">
+  <section class="pagehead">
+    <a class="backlink" href="/app">← 回到审片台</a>
+    <span class="eyebrow">AI ASSIST · 只提候选，不代替提交</span>
+    <h1>先把审片原话整理成字段。</h1>
+    <p class="lede">模型只从原文里提取版本、毫秒区间、类别和意见内容，全部标「待确认」。回填后仍走时间轴表单的本地校验；没有配置模型时保留原文，直接手填。</p>
+  </section>
 
-<section class="grid two">
-  <article class="card">
-    <div class="cardhead"><h2>模型状态</h2><a class="textlink" href="/app/settings/ai">模型设置</a></div>
-    {% if ai.configured %}
+  <div class="assistant-grid">
+    <article class="assistant-card">
+      <div class="cardhead"><h2>粘贴审片原话</h2><button class="btn ghost small" type="button" id="fill-ai-sample">填入样例</button></div>
+      <form method="post" action="/app/assistant">
+        <label class="field"><span class="eyebrow">原文</span>
+          <textarea name="text" rows="11" placeholder="例：V2 复剪第 4.0 到 5.4 秒，第二行字幕断句太碎，改成「他没有回头，只是把灯关了」">{{ text }}</textarea>
+        </label>
+        <div class="actionline">
+          <button class="btn" type="submit">提取字段候选</button>
+          <a class="btn ghost" href="/app">手动填写</a>
+        </div>
+      </form>
+      <div class="assistant-steps"><span>1 原文</span><span>2 候选待确认</span><span>3 回填时间轴</span><span>4 人工提交</span></div>
+    </article>
+
+    <article class="assistant-card">
+      <div class="cardhead"><h2>模型状态</h2><a class="textlink" href="/app/settings/ai">模型设置</a></div>
+      {% if ai.configured %}
       <p class="status ok">已配置 · {{ ai.model }}{% if ai.verified %} · 已验证{% else %} · 待验证{% endif %}</p>
-      <p class="muted">Key：{{ ai.key_mask }}；保存不触发请求。</p>
-    {% else %}
+      <p class="muted">Key：{{ ai.key_mask }}；保存配置不触发模型请求。</p>
+      {% else %}
       <p class="status warn">尚未保存完整的 Base URL、模型名和 Key</p>
-      <p class="muted">先到模型设置保存并测试连接；也可以手动填写。</p>
-    {% endif %}
-    {% if error %}<p class="notice error">{{ error }}</p>{% endif %}
-  </article>
-
-  <article class="card">
-    <div class="cardhead"><h2>粘贴原文</h2><button class="btn ghost" type="button" id="fill-ai-sample">填入样例</button></div>
-    <form method="post" action="/app/assistant">
-      <label>原文
-        <textarea name="text" rows="9" placeholder="把订单、清单、备注或邮件原文粘在这里">{{ text }}</textarea>
-      </label>
-      <input type="hidden" name="sample" value="" id="ai-sample-value">
-      <div class="actionline">
-        <button class="btn" type="submit">提取字段</button>
-        <button class="btn ghost" type="button" id="fill-ai-blank">手动填写</button>
-      </div>
-    </form>
-  </article>
-</section>
-
-{% if proposal %}
-<section class="card">
-  <div class="cardhead"><h2>候选字段</h2><span class="pill warn">{{ proposal.summary }}</span></div>
-  <p class="muted">全部候选都需你核对；可直接回填后修改。模型不会自动保存。</p>
-  <div class="tablewrap"><table>
-    <thead><tr><th>字段</th><th>候选值</th><th>状态</th><th>来源</th></tr></thead>
-    <tbody>
-    {% for item in proposal.field_proposals %}
-      <tr><td>{{ item.label }}<br><span class="muted">{{ item.field }}</span></td><td><pre class="inline">{{ item.value }}</pre></td><td><span class="pill warn">{{ item.status }}</span></td><td>{{ item.source }}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table></div>
-  {% if proposal.missing %}<div class="notice warn"><b>待确认</b><ul>{% for item in proposal.missing %}<li>{{ item }}</li>{% endfor %}</ul></div>{% endif %}
-  <div class="actionline">
-    <a class="btn" href="/app?draft={{ draft_id }}">回填到表单核对</a>
-    <a class="btn ghost" href="/app">手动填写</a>
+      <p class="muted">没有模型也能继续：关闭本页，直接在时间轴表单手填。</p>
+      {% endif %}
+      {% if error %}<p class="notice error">{{ error }}</p>{% endif %}
+      <p class="fine">开发验收只用 CI 模拟响应；真实连接由使用者在设置页自行验证。</p>
+    </article>
   </div>
-</section>
-{% endif %}
+
+  {% if proposal %}
+  <section class="card" style="margin-top:16px">
+    <div class="cardhead"><h2>候选字段</h2><span class="pill warn">{{ proposal.summary }}</span></div>
+    <p class="muted">每个值都需核对；非法毫秒或未知版本会在回填后被校验拦下。</p>
+    <div class="tablewrap"><table class="proposal-table">
+      <thead><tr><th>字段</th><th>候选值</th><th>状态</th><th>来源</th></tr></thead>
+      <tbody>
+      {% for item in proposal.field_proposals %}
+        <tr><td>{{ item.label }}<br><span class="muted">{{ item.field }}</span></td><td><pre class="inline">{{ item.value }}</pre></td><td><span class="pill warn">{{ item.status }}</span></td><td>{{ item.source }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% if proposal.missing %}<div class="notice warn"><b>待确认</b><ul>{% for item in proposal.missing %}<li>{{ item }}</li>{% endfor %}</ul></div>{% endif %}
+    <div class="actionline">
+      <a class="btn" href="/app?draft={{ draft_id }}">回填到表单核对</a>
+      <a class="btn ghost" href="/app">不用候选，手动填</a>
+    </div>
+  </section>
+  {% endif %}
+</main>
+{% endblock %}
+{% block scripts %}
 <script>
 const AI_SAMPLE = {{ p.sample | tojson }};
 document.getElementById('fill-ai-sample')?.addEventListener('click', () => {
-  const text = Object.entries(AI_SAMPLE).map(([k, v]) => `${k}: ${v}`).join('\n\n');
-  document.querySelector('textarea[name="text"]').value = text;
+  document.querySelector('textarea[name="text"]').value =
+    `V2 复剪第 ${AI_SAMPLE.start_ms} 到 ${AI_SAMPLE.end_ms} 毫秒，${AI_SAMPLE.kind}：${AI_SAMPLE.text}`;
 });
-document.getElementById('fill-ai-blank')?.addEventListener('click', () => { location.href = '/app'; });
 </script>
 {% endblock %}

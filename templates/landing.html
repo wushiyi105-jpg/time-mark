@@ -1,23 +1,81 @@
 {% extends "base.html" %}
 {% block title %}{{ p.name }} · {{ p.kicker }}{% endblock %}
 {% block body %}
-<main class="landing">
-  <section class="hero">
-    <span class="rule">{{ p.kicker }}</span>
-    <h1>{{ p.headline }}</h1>
-    <p class="deck">{{ p.deck }}</p>
-    <div class="steps">{% for step in p.steps %}<span><b>0{{ loop.index }}</b>{{ step }}</span>{% endfor %}</div>
-    <div class="cta-row"><a class="btn" href="/app">{{ p.action }}</a><a class="btn ghost" href="/app">打开工作台</a></div>
+<main class="landing-review">
+  <section class="hero-review">
+    <div class="hero-copy">
+      <span class="rule">审片台 · 版本锚定</span>
+      <h1>{{ p.headline }}</h1>
+      <p class="deck">{{ p.deck }}</p>
+      <div class="hero-actions">
+        <a class="btn" href="/app">{{ p.action }}</a>
+        <a class="btn ghost" href="/app/records">查看操作快照</a>
+      </div>
+      <div class="project-meta">
+        <span><b>{{ data.selected.label }}</b> / {{ data.selected.timecode }}</span>
+        <span>项目：{{ data.project.name }}</span>
+        <span>意见：{{ data.counts.total }} 条</span>
+      </div>
+    </div>
+    <div class="screen-card">
+      <div class="screen-bar"><span>PROJECT · {{ data.project.client }}</span><span class="live-dot">画面可播放</span></div>
+      <div class="screen-body">
+        <video id="landing-player" playsinline muted loop preload="auto" poster="/static/videos/review-v1-poster.jpg">
+          <source src="/static/videos/review-v1.mp4" type="video/mp4">
+        </video>
+        <div class="screen-caption"><span>V1 初剪</span><span>{{ data.selected.timecode }}</span></div>
+        <div class="mini-timeline" data-duration="{{ data.selected.duration_ms }}">
+          {% for c in data.current %}
+          <span class="mini-range {{ 'resolved' if c.status == '已处理' else 'open' }}" style="left:{{ c.left_pct }}%;width:{{ c.width_pct }}%" title="{{ c.id }} {{ c.range }}"></span>
+          {% endfor %}
+          <span class="mini-playhead" style="left:76.6%"></span>
+        </div>
+        <div class="screen-note">
+          <span class="time">00:09.200</span>
+          <span><b>C3</b> 旧版结尾镜头；V2 已删，若复用得重新选点。</span>
+        </div>
+      </div>
+    </div>
   </section>
-  <section class="proof">
-    <span class="eyebrow">真实样例的结果</span>
-    <h2>{{ sample.title }}</h2>
-    <p>{{ sample.summary }}</p>
-    <div class="metrics">{% for m in sample.metrics %}<div class="metric {{ m.tone }}"><span>{{ m.label }}</span><b>{{ m.value }}</b></div>{% endfor %}</div>
-    {% for section in sample.sections[:1] %}
-      <div class="mini-table"><table><thead><tr>{% for c in section.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead><tbody>{% for row in section.rows %}<tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
-    {% endfor %}
-    <p class="fine">这是本地种子数据的实际输出，不是效果图。</p>
+
+  <section class="proof-review">
+    <div class="proof-head">
+      <span class="eyebrow">真实样例的结果</span>
+      <h2>一个项目，两个版本，{{ data.counts.total }} 条意见。</h2>
+      <p>{{ result.summary }}</p>
+    </div>
+    <div class="proof-stats">
+      {% for m in result.metrics %}
+      <div class="stat"><span>{{ m.label }}</span><b class="{{ m.tone }}">{{ m.value }}</b></div>
+      {% endfor %}
+      <div class="stat"><span>视频版本</span><b>2</b></div>
+    </div>
+    <div class="version-cards">
+      {% for v in data.versions %}
+      <a class="version-card {{ 'selected' if v.id == data.selected_id }}" href="/app?version={{ v.id }}">
+        <span class="vhead">{{ v.label }} {% if v.id == data.selected_id %}<em>当前</em>{% endif %}</span>
+        <b>{{ v.timecode }}</b>
+        <span>{{ v.comment_count }} 条意见 · {{ v.open_count }} 条未处理</span>
+        <code>{{ v.sha_short }}</code>
+      </a>
+      {% endfor %}
+    </div>
+    <div class="sample-notes">
+      {% for c in data.current[:3] %}
+      <article class="sample-note {{ 'done' if c.status == '已处理' else '' }}">
+        <div><span class="time">{{ c.range }}</span><span class="kind">{{ c.kind }}</span></div>
+        <p>{{ c.text }}</p>
+        <small>{{ c.id }} · {{ c.status }} · 绑定 V1</small>
+      </article>
+      {% endfor %}
+    </div>
+    <p class="fine">视频是本地生成的可播放样片，意见是种子数据；首屏内容由当前项目实际渲染，不是效果图。</p>
   </section>
 </main>
+{% endblock %}
+{% block scripts %}
+<script>
+const player = document.getElementById('landing-player');
+player?.addEventListener('loadedmetadata', () => { try { player.currentTime = 9.2; player.play(); } catch (e) {} });
+</script>
 {% endblock %}

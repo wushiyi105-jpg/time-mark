@@ -85,6 +85,8 @@ def test_draft_applies_to_form_and_can_be_saved(tmp_path, monkeypatch):
     assert match, response.text
     filled = client.get(f"/app?draft={match.group(1)}")
     assert filled.status_code == 200
-    assert str(PRODUCT["sample"][PRODUCT["fields"][0]["name"]]) in filled.text
-    saved = client.post("/app/run", data=PRODUCT["sample"], follow_redirects=False)
+    assert "已带入 AI 助手草稿" in filled.text
+    assert str(PRODUCT["sample"]["text"]) in filled.text
+    assert 'value="v2"' in filled.text
+    saved = client.post("/app/comments", data=PRODUCT["sample"], follow_redirects=False)
     assert saved.status_code == 303

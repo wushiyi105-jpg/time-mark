@@ -1,12 +1,24 @@
 {% extends "base.html" %}
-{% block title %}记录 · {{ p.name }}{% endblock %}
+{% block title %}快照 · {{ p.name }}{% endblock %}
 {% block body %}
 <main class="shell narrow">
-  <section class="hero small"><span class="rule">{{ p.kicker }}</span><h1>所有处理记录</h1><p class="deck">每条记录都保留输入和结果，可打开复核或重新导出。</p></section>
-  <section class="pad">
+  <section class="pagehead">
+    <a class="backlink" href="/app">← 回到审片台</a>
+    <span class="eyebrow">SNAPSHOT LOG</span>
+    <h1>每一次操作，都留一张快照</h1>
+    <p class="lede">新增意见、改状态、导入新版本都会写一份项目快照；快照保留当时的版本、毫秒位置和已生成的 CSV，可回查。</p>
+  </section>
+  <section class="card">
     {% if records %}
-      <div class="record-list">{% for r in records %}<a class="record-row" href="/app/records/{{ r.id }}"><b>{{ r.summary }}</b><span>{{ r.created_at[:16].replace('T',' ') }}</span><em>{{ r.status }}</em></a>{% endfor %}</div>
-    {% else %}<p class="empty">还没有记录。</p>{% endif %}
+    <div class="record-list">
+      {% for r in records %}
+      <a class="record-row" href="/app/records/{{ r.id }}">
+        <div><b>{{ r.summary }}</b><br><span>{{ r.created_local }}</span></div>
+        <em>{{ r.status }}</em>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}<p class="empty">还没有快照。先到审片台加一条意见。</p>{% endif %}
   </section>
 </main>
 {% endblock %}

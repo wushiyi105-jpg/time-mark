@@ -1,56 +1,231 @@
 {% extends "base.html" %}
-{% block title %}{{ p.name }} 工作台{% endblock %}
+{% block title %}审片台 · {{ project.name }}{% endblock %}
 {% block body %}
-<main class="shell">
-  <section class="hero small">
-    <span class="rule">{{ p.kicker }}</span>
-    <h1>{{ p.headline }}</h1>
-    <p class="deck">{{ p.deck }}</p>
-    <div class="steps">{% for step in p.steps %}<span><b>0{{ loop.index }}</b>{{ step }}</span>{% endfor %}</div>
+<main class="review-shell" data-anchor="{{ anchor }}">
+  <section class="project-head">
+    <div class="project-title">
+      <span class="crumb"><a href="/">审片项目</a> / NIGHT FLIGHT</span>
+      <h1>{{ project.name }}</h1>
+      <p>{{ project.client }} · {{ data.counts.total }} 条意见 · 更新于 {{ data.project.updated_local }}</p>
+    </div>
+    <div class="version-tabs">
+      {% for v in data.versions %}
+      <a class="version-tab {{ 'active' if v.id == data.selected_id }}" href="/app?version={{ v.id }}">
+        <b>{{ v.label }}</b><span>{{ v.timecode }} · {{ v.comment_count }} 条</span>
+      </a>
+      {% endfor %}
+    </div>
+    <div class="head-actions">
+      <a class="btn small" href="/app/export.csv?version={{ data.selected_id }}">导出修改单</a>
+      <a class="btn ghost small" href="/app/export.md?version={{ data.selected_id }}">Markdown</a>
+    </div>
   </section>
 
-  {% if records %}
-<section class="current-strip"><div><span class="eyebrow">最近处理</span><b>{{ records[0].summary }}</b></div><span class="muted">{{ records[0].created_at[:10] }}</span></section>
-{% endif %}
+  {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+  {% if notice %}<div class="notice-bar">{{ notice }}</div>{% endif %}
+  {% if draft %}<div class="draftbar">已带入 AI 助手草稿：{{ draft.fields.get('version','') }} / {{ draft.fields.get('start_ms','') }}–{{ draft.fields.get('end_ms','') }} ms。请核对后再加入。<a href="/app?version={{ data.selected_id }}">清掉草稿</a></div>{% endif %}
 
-  <div class="workspace">
-    <section class="pad">
-      {% if error %}<div class="alert">{{ error }}</div>{% endif %}
-      {% if draft %}<div class="draftbar">已带入 AI 助手草稿；确认字段后再执行。<a href="/app">清掉</a></div>{% endif %}
-      <form method="post" action="/app/run" enctype="multipart/form-data">
-        {% for f in p.fields %}
-          {% if f.type == "file" %}
-            <label class="field"><span>{{ f.label }}</span><input type="file" name="{{ f.name }}" {% if f.multiple %}multiple{% endif %} accept="{{ f.accept|default('') }}"></label>
-          {% else %}
-            <label class="field"><span>{{ f.label }}</span><textarea name="{{ f.name }}" rows="{{ f.rows|default(4) }}" placeholder="{{ f.placeholder|default('') }}">{{ values.get(f.name,'') }}</textarea></label>
-          {% endif %}
-        {% endfor %}
-        <div class="actionline"><button class="btn" type="submit">{{ p.action }}</button><button class="btn ghost" type="button" id="fill-sample">填入样例</button>
-        <a class="btn ghost" href="/app/assistant">让 AI 帮我填</a></div>
-        <p class="fine">结果由本地规则复算；样例和真实资料都保留在记录里，可区分。</p>
+  <div class="review-grid">
+    <section class="stage">
+      <div class="stage-head">
+        <div><span class="eyebrow">PLAYING · {{ data.selected.id|upper }}</span><b>{{ data.selected.label }}</b></div>
+        <div class="stage-clock"><span id="clock">00:00.000</span><em>/ {{ data.selected.timecode }}</em></div>
+      </div>
+      <div class="video-frame">
+        <video id="review-player" controls preload="metadata" playsinline {% if data.selected.poster %}poster="{{ data.selected.poster }}"{% endif %}>
+          <source src="{{ data.selected.url }}" type="video/mp4">
+          当前浏览器不能播放这个视频。
+        </video>
+        <span class="frame-tag">{{ data.selected.label }}</span>
+      </div>
+
+      <div class="timeline-wrap">
+        <div class="timeline" id="timeline" data-duration="{{ data.selected.duration_ms }}">
+          <div class="tick t25"></div><div class="tick t50"></div><div class="tick t75"></div>
+          {% for c in data.current %}
+          <button type="button" class="range status-{{ c.status }}" style="left:{{ c.left_pct }}%;width:{{ c.width_pct }}%" data-seek="{{ c.start_ms }}" data-id="{{ c.id }}" title="{{ c.id }} {{ c.range }} {{ c.text }}"></button>
+          {% endfor %}
+          <span class="playhead" id="playhead" style="left:0%"></span>
+        </div>
+        <div class="timeline-legend"><span><i class="dot open"></i>待处理</span><span><i class="dot review"></i>待复核</span><span><i class="dot done"></i>已处理</span><span class="tl-hint">点色块跳转；下方可把播放位置写成意见区间</span></div>
+      </div>
+
+      <form class="add-note" method="post" action="/app/comments" id="comment-form">
+        <div class="form-head"><h2>加一条时间点意见</h2><span>绑定 {{ data.selected.label }}</span></div>
+        <div class="form-grid">
+          <label><span>版本</span><input name="version" value="{{ values.get('version', data.selected_id) }}" readonly></label>
+          <label><span>起点 ms</span><input type="number" min="0" step="1" name="start_ms" id="start-ms" value="{{ values.get('start_ms','2000') }}"></label>
+          <label><span>终点 ms</span><input type="number" min="0" step="1" name="end_ms" id="end-ms" value="{{ values.get('end_ms','3000') }}"></label>
+          <label><span>类别</span>
+            <select name="kind" id="kind">
+              {% for k in ['画面','声音','字幕','剪辑'] %}<option value="{{ k }}" {% if values.get('kind') == k %}selected{% endif %}>{{ k }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="wide"><span>意见原文</span><input name="text" value="{{ values.get('text','') }}" maxlength="500" placeholder="写清哪一帧、哪一句、希望怎么改"></label>
+        </div>
+        <div class="form-foot">
+          <span id="range-readout">00:02.000 – 00:03.000</span>
+          <button class="btn ghost small" type="button" id="set-start">从播放位置取起点</button>
+          <button class="btn ghost small" type="button" id="set-end">取终点</button>
+          <button class="btn small" type="submit">加入意见</button>
+        </div>
+        <p class="fine">本地规则校验：终点必须晚于起点且不超出视频时长；非法值会保留输入并提示。</p>
       </form>
+
+      <details class="import-box">
+        <summary>导入新视频版本 <span>MP4 / WebM / MOV · ≤ 50 MB</span></summary>
+        <form method="post" action="/app/versions" enctype="multipart/form-data" id="import-form">
+          <label><span>视频文件</span><input type="file" name="file" id="video-file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v,.mp4,.webm,.mov,.m4v" required></label>
+          <label><span>版本备注</span><input name="note" maxlength="160" placeholder="例如：客户回片，调色后"></label>
+          <input type="hidden" name="duration_ms" id="duration-ms">
+          <div class="import-foot"><span id="file-meta">先选视频，浏览器会读时长。</span><button class="btn small" type="submit" id="import-submit" disabled>登记为新版本</button></div>
+        </form>
+      </details>
     </section>
 
-    <aside class="side">
-      <span class="eyebrow">最近处理</span>
-{% if records %}
-        {% for r in records %}
-          <a class="recent" href="/app/records/{{ r.id }}"><b>{{ r.summary[:52] }}</b><span>{{ r.created_at[:16].replace('T',' ') }}</span></a>
+    <aside class="notes-panel">
+      <div class="notes-head">
+        <div><span class="eyebrow">COMMENTS · {{ data.selected.id|upper }}</span><h2>{{ data.counts.current }} 条意见</h2></div>
+        <span class="open-count">{{ data.counts.current_open }} 条未结</span>
+      </div>
+      <div class="notes-list">
+        {% for c in data.current %}
+        <article class="note-card" data-status="{{ c.status }}" data-id="{{ c.id }}">
+          <div class="note-top">
+            <button type="button" class="time-link" data-seek="{{ c.start_ms }}">{{ c.range }}</button>
+            <span class="kind-tag">{{ c.kind }}</span>
+          </div>
+          <p>{{ c.text }}</p>
+          <div class="note-foot">
+            <span><b>{{ c.id }}</b> · {{ c.status }}</span>
+            <form method="post" action="/app/comments/{{ c.id }}/status" class="status-form">
+              <input type="hidden" name="version" value="{{ data.selected_id }}">
+              {% if c.status == '待处理' %}
+              <button name="status" value="待复核" class="text-btn">送复核</button>
+              <button name="status" value="已处理" class="text-btn strong">标已处理</button>
+              {% elif c.status == '待复核' %}
+              <button name="status" value="已处理" class="text-btn strong">标已处理</button>
+              {% else %}
+              <button name="status" value="待处理" class="text-btn">重新打开</button>
+              {% endif %}
+            </form>
+          </div>
+        </article>
+        {% else %}
+        <p class="empty">这个版本还没有意见。用左侧表单加第一条。</p>
         {% endfor %}
-      {% else %}<p class="empty">还没有记录。先用样例跑一单。</p>{% endif %}
-      <a class="side-link" href="/app/records">全部记录 →</a>
+      </div>
+
+      <div class="old-block">
+        <div class="old-head"><span class="eyebrow">OTHER CUTS</span><b>{{ data.counts.old }} 条旧版意见</b></div>
+        {% for c in data.old %}
+        <a class="old-note" href="/app?version={{ c.version }}&anchor={{ c.id }}">
+          <div><span class="version-chip">{{ c.version|upper }}</span><span class="time">{{ c.range }}</span><span class="kind-tag">{{ c.kind }}</span></div>
+          <p>{{ c.text }}</p>
+          <span class="old-link">{{ c.status }} · 回旧版定位 →</span>
+        </a>
+        {% else %}
+        <p class="empty">没有其他版本的意见。</p>
+        {% endfor %}
+      </div>
+
+      <div class="snapshot-block">
+        <div class="old-head"><span class="eyebrow">SNAPSHOTS</span><a href="/app/records">全部 →</a></div>
+        <div class="snapshot-list">
+          {% for r in records[:3] %}
+          <a href="/app/records/{{ r.id }}"><span>{{ r.created_local }}</span><b>{{ r.summary[:36] }}{% if r.summary|length > 36 %}…{% endif %}</b></a>
+          {% endfor %}
+        </div>
+        <form method="post" action="/app/reset" class="reset-form"><button class="link-btn" type="submit">恢复种子审片项目</button></form>
+      </div>
     </aside>
   </div>
 </main>
 {% endblock %}
 {% block scripts %}
 <script>
-const sample = {{ p.sample|tojson }};
-document.getElementById('fill-sample')?.addEventListener('click', () => {
-  for (const [k, v] of Object.entries(sample)) {
-    const el = document.querySelector(`[name="${k}"]`);
-    if (el) { el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); }
+const player = document.getElementById('review-player');
+const timeline = document.getElementById('timeline');
+const playhead = document.getElementById('playhead');
+const clock = document.getElementById('clock');
+const startInput = document.getElementById('start-ms');
+const endInput = document.getElementById('end-ms');
+const readout = document.getElementById('range-readout');
+const duration = Number(timeline?.dataset.duration || 0);
+
+function fmt(ms) {
+  ms = Math.max(0, Math.round(Number(ms) || 0));
+  const m = Math.floor(ms / 60000).toString().padStart(2,'0');
+  const s = Math.floor((ms % 60000) / 1000).toString().padStart(2,'0');
+  const x = (ms % 1000).toString().padStart(3,'0');
+  return `${m}:${s}.${x}`;
+}
+function seek(ms) {
+  if (!player) return;
+  player.currentTime = Math.max(0, Math.min(duration / 1000, Number(ms) / 1000));
+  player.play().catch(() => {});
+}
+function paint() {
+  const ms = Math.round(player.currentTime * 1000);
+  clock.textContent = fmt(ms);
+  if (duration) playhead.style.left = `${Math.min(100, ms / duration * 100)}%`;
+  updateReadout();
+}
+function updateReadout() {
+  if (readout) readout.textContent = `${fmt(startInput?.value)} – ${fmt(endInput?.value)}`;
+}
+player?.addEventListener('timeupdate', paint);
+player?.addEventListener('loadedmetadata', () => {
+  if (duration && player.duration && Math.abs(player.duration * 1000 - duration) > 80) {
+    clock.title = `浏览器报告时长 ${Math.round(player.duration * 1000)} ms`;
   }
+  const anchor = document.querySelector('main.review-shell')?.dataset.anchor;
+  if (anchor) {
+    const marker = document.querySelector(`[data-id="${anchor}"][data-seek]`);
+    const target = document.querySelector(`.note-card[data-id="${anchor}"]`);
+    if (marker) seek(marker.dataset.seek);
+    target?.scrollIntoView({block: 'center'});
+    target?.classList.add('flash');
+  } else { paint(); }
+});
+startInput?.addEventListener('input', updateReadout);
+endInput?.addEventListener('input', updateReadout);
+document.querySelectorAll('[data-seek]').forEach(el => el.addEventListener('click', () => seek(el.dataset.seek)));
+timeline?.addEventListener('click', (event) => {
+  const rect = timeline.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+  seek(ratio * duration);
+});
+document.getElementById('set-start')?.addEventListener('click', () => {
+  startInput.value = Math.round(player.currentTime * 1000); updateReadout();
+});
+document.getElementById('set-end')?.addEventListener('click', () => {
+  endInput.value = Math.round(player.currentTime * 1000); updateReadout();
+});
+document.getElementById('comment-form')?.addEventListener('submit', (event) => {
+  const start = Number(startInput.value), end = Number(endInput.value);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+    event.preventDefault(); alert('终点必须晚于起点'); return;
+  }
+  if (end > duration) { event.preventDefault(); alert('终点超出当前视频时长'); }
+});
+const fileInput = document.getElementById('video-file');
+const durationInput = document.getElementById('duration-ms');
+const fileMeta = document.getElementById('file-meta');
+const importSubmit = document.getElementById('import-submit');
+fileInput?.addEventListener('change', () => {
+  const file = fileInput.files?.[0];
+  if (!file) return;
+  const probe = document.createElement('video');
+  probe.preload = 'metadata';
+  probe.src = URL.createObjectURL(file);
+  probe.onloadedmetadata = () => {
+    const ms = Math.round(probe.duration * 1000);
+    durationInput.value = ms;
+    fileMeta.textContent = `${file.name} · ${(file.size/1024/1024).toFixed(1)} MB · ${fmt(ms)}`;
+    importSubmit.disabled = !(ms >= 1000 && ms <= 600000);
+  };
+  probe.onerror = () => { fileMeta.textContent = '浏览器读不出这个视频，换 MP4/WebM 再试'; importSubmit.disabled = true; };
 });
 </script>
 {% endblock %}

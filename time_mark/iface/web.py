@@ -1,33 +1,47 @@
-"""FastAPI + Jinja 页面装配。"""
+"""FastAPI + Jinja 页面装配：审片台、版本导入、意见流转与导出。"""
 from __future__ import annotations
 
-import csv
-import io
+import hashlib
+import re
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from fastapi import FastAPI, Form, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
+from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from time_mark.adapters.db import init_db, store
 from time_mark.adapters.model_api import OpenAICompatibleClient
 from time_mark.app.assistant import generate_draft
-from time_mark.app.service import execute
-from time_mark.domain.reconcile import DomainError
+from time_mark.app.review import (
+    DomainError,
+    add_project_comment,
+    change_status,
+    current_result,
+    ensure_project,
+    import_project_version,
+    reset_project,
+    view,
+)
+from time_mark.domain.anchors import STATUSES, local_time, timecode
 from time_mark.iface.config import PRODUCT
 from time_mark.iface.settings_store import SettingsError, SettingsStore
 from time_mark.ports.model_client import ModelClient, ModelError
 
 ROOT = Path(__file__).resolve().parents[2]
 SETTINGS_PATH = ROOT / "data" / "settings.json"
-SLUG = PRODUCT.get("slug") or PRODUCT.get("repo") or "time-mark"
-KIND = PRODUCT.get("kind") or SLUG
+UPLOAD_DIR = ROOT / "data" / "uploads"
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+SLUG = PRODUCT.get("slug") or "time-mark"
+KIND = "review-project"
+MAX_UPLOAD = 50 * 1024 * 1024
+ALLOWED = {".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".m4v": "video/mp4"}
 settings_store = SettingsStore(SETTINGS_PATH)
 TEMPLATES = Jinja2Templates(directory=str(ROOT / "templates"))
 TEMPLATES.env.globals["p"] = PRODUCT
+TEMPLATES.env.globals["timecode"] = timecode
 
 app = FastAPI(title=PRODUCT["name"])
 app.mount("/static", StaticFiles(directory=str(ROOT / "static")), name="static")
@@ -62,84 +76,195 @@ def _save_draft(text: str) -> dict[str, Any]:
     return draft
 
 
-def values(request: Request) -> dict[str, str]:
-    return {name: request.query_params.get(name, "") for name in request.query_params}
+def _values(overrides: dict[str, Any] | None = None) -> dict[str, str]:
+    values = {item["name"]: "" for item in PRODUCT["fields"]}
+    values.update({"start_ms": "2000", "end_ms": "3000", "kind": "画面"})
+    if overrides:
+        for key in values:
+            if key in overrides:
+                values[key] = str(overrides.get(key, ""))
+    return values
+
+
+def _recent(limit: int = 8) -> list[dict[str, Any]]:
+    records = store.list(KIND, limit)
+    for record in records:
+        record["created_local"] = local_time(record["created_at"])
+    return records
+
+
+def _render_workbench(
+    request: Request,
+    project: dict[str, Any],
+    *,
+    selected: str | None = None,
+    values: dict[str, Any] | None = None,
+    error: str = "",
+    notice: str = "",
+    anchor: str = "",
+    draft: dict[str, Any] | None = None,
+    status_code: int = 200,
+):
+    data = view(project, selected)
+    if not values:
+        values = _values({"version": data["selected_id"]})
+    return TEMPLATES.TemplateResponse(
+        request,
+        "index.html",
+        {
+            "data": data,
+            "project": project,
+            "values": values,
+            "error": error,
+            "notice": notice,
+            "anchor": anchor,
+            "draft": draft,
+            "records": _recent(8),
+        },
+        status_code=status_code,
+    )
 
 
 @app.get("/", response_class=HTMLResponse)
 def landing(request: Request):
-    sample = execute(PRODUCT["sample"])["result"]
-    return TEMPLATES.TemplateResponse(request, "landing.html", {"sample": sample})
+    project = ensure_project()
+    data = view(project, "v1")
+    result = current_result(project, "v1")
+    return TEMPLATES.TemplateResponse(request, "landing.html", {"data": data, "result": result})
 
 
 @app.get("/app", response_class=HTMLResponse)
 def workbench(request: Request):
+    project = ensure_project()
+    selected = request.query_params.get("version")
+    anchor = request.query_params.get("anchor", "")
+    notice = request.query_params.get("notice", "")
     draft = None
-    vals = {}
+    values = None
     draft_id = request.query_params.get("draft")
     if draft_id:
         rec = store.get(draft_id)
         if rec and rec["kind"] == "assistant-draft":
             draft = rec
-            vals = rec["fields"]
-    return TEMPLATES.TemplateResponse(request, "index.html", {
-        "values": vals, "records": store.list("time-mark", 6), "draft": draft, "error": None,
-    })
+            values = _values(rec["fields"])
+            candidate = str(rec["fields"].get("version", ""))
+            if any(v["id"] == candidate for v in project["versions"]):
+                selected = candidate
+    return _render_workbench(request, project, selected=selected, values=values, draft=draft, notice=notice, anchor=anchor)
 
 
-@app.post("/app/run")
-async def run_product(request: Request):
-    form = await request.form()
-    fields = {}
-    for item in PRODUCT["fields"]:
-        name = item["name"]
-        if item.get("type") == "file":
-            upload = form.get(name)
-            if upload and getattr(upload, "filename", ""):
-                fields[name] = {"filename": upload.filename, "size": 0}
-            else:
-                fields[name] = ""
-        else:
-            fields[name] = str(form.get(name, ""))
+@app.post("/app/comments")
+def create_comment(
+    request: Request,
+    version: str = Form(""),
+    start_ms: str = Form(""),
+    end_ms: str = Form(""),
+    kind: str = Form(""),
+    text: str = Form(""),
+):
+    project = ensure_project()
+    form_values = {"version": version, "start_ms": start_ms, "end_ms": end_ms, "kind": kind, "text": text}
     try:
-        data = execute(fields)
-        store.save("time-mark", data["status"], data["fields"], data["result"], data["id"])
+        project = add_project_comment(project, version, start_ms, end_ms, kind, text)
     except DomainError as exc:
-        return TEMPLATES.TemplateResponse(request, "index.html", {
-            "values": fields, "records": store.list("time-mark", 6), "draft": None, "error": str(exc),
-        }, status_code=400)
-    return RedirectResponse(f"/app/records/{data['id']}", status_code=303)
+        return _render_workbench(request, project, selected=version, values=form_values, error=str(exc), status_code=400)
+    return RedirectResponse(f"/app?version={version}&notice=已加入一条意见", status_code=303)
+
+
+@app.post("/app/comments/{comment_id}/status")
+def comment_status(
+    request: Request,
+    comment_id: str,
+    status: str = Form("待处理"),
+    version: str = Form(""),
+):
+    project = ensure_project()
+    if status not in STATUSES:
+        return _render_workbench(request, project, selected=version, error="未知意见状态", status_code=400)
+    try:
+        project = change_status(project, comment_id, status)
+    except DomainError as exc:
+        return _render_workbench(request, project, selected=version, error=str(exc), status_code=400)
+    return RedirectResponse(f"/app?version={version}&notice={comment_id} 已标为{status}", status_code=303)
+
+
+@app.post("/app/versions")
+async def upload_version(
+    request: Request,
+    file: UploadFile = File(...),
+    duration_ms: int = Form(...),
+    note: str = Form(""),
+):
+    project = ensure_project()
+    suffix = Path(file.filename or "").suffix.lower()
+    if suffix not in ALLOWED:
+        return _render_workbench(request, project, error="只接受 MP4、WebM、MOV 或 M4V 视频", status_code=400)
+    raw = await file.read()
+    if not raw:
+        return _render_workbench(request, project, error="视频文件为空", status_code=400)
+    if len(raw) > MAX_UPLOAD:
+        return _render_workbench(request, project, error="视频超过 50 MB，请先压缩再导入", status_code=413)
+    if suffix == ".webm" and raw[:4] != b"\x1aE\xdf\xa3":
+        return _render_workbench(request, project, error="文件内容不是可播放的 WebM", status_code=400)
+    if suffix != ".webm" and b"ftyp" not in raw[:32]:
+        return _render_workbench(request, project, error="文件内容不是可播放的 MP4/MOV", status_code=400)
+    digest = hashlib.sha256(raw).hexdigest()
+    stored_name = f"upload-{uuid4().hex[:12]}{suffix}"
+    path = UPLOAD_DIR / stored_name
+    path.write_bytes(raw)
+    try:
+        project = import_project_version(
+            project,
+            filename=file.filename or stored_name,
+            url=f"/media/{stored_name}",
+            duration_ms=duration_ms,
+            sha256=digest,
+            note=note,
+        )
+    except DomainError as exc:
+        path.unlink(missing_ok=True)
+        code = 409 if "已作为" in str(exc) else 400
+        return _render_workbench(request, project, error=str(exc), status_code=code)
+    new_id = project["versions"][-1]["id"]
+    return RedirectResponse(f"/app?version={new_id}&notice=新版本已导入并绑定视频哈希", status_code=303)
+
+
+@app.post("/app/reset")
+def reset():
+    reset_project()
+    return RedirectResponse("/app?notice=已恢复种子审片项目", status_code=303)
+
+
+@app.get("/media/{name}")
+def media(name: str):
+    if not re.fullmatch(r"upload-[0-9a-f]{12}\.(mp4|webm|mov|m4v)", name):
+        return PlainTextResponse("文件不存在", status_code=404)
+    path = UPLOAD_DIR / name
+    if not path.exists():
+        return PlainTextResponse("文件不存在", status_code=404)
+    return FileResponse(path)
+
+
+@app.get("/app/export.csv", response_class=PlainTextResponse)
+def export_current_csv(version: str | None = None):
+    project = ensure_project()
+    result = current_result(project, version)
+    filename = result["artifact"]["filename"]
+    return PlainTextResponse(result["artifact"]["content"], media_type="text/csv; charset=utf-8",
+                             headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
+@app.get("/app/export.md", response_class=PlainTextResponse)
+def export_current_md(version: str | None = None):
+    project = ensure_project()
+    result = current_result(project, version)
+    return PlainTextResponse(_markdown(result), media_type="text/markdown; charset=utf-8",
+                             headers={"Content-Disposition": 'attachment; filename="time-mark-review.md"'})
 
 
 @app.get("/app/records", response_class=HTMLResponse)
 def record_list(request: Request):
-    return TEMPLATES.TemplateResponse(request, "list.html", {"records": store.list("time-mark", 40)})
-
-
-@app.get("/app/records/{record_id}.md", response_class=PlainTextResponse)
-def export_md(record_id: str):
-    rec = store.get(record_id)
-    if rec is None:
-        return PlainTextResponse("记录不存在", status_code=404)
-    return PlainTextResponse(_markdown(rec), media_type="text/markdown; charset=utf-8",
-                             headers={"Content-Disposition": f'attachment; filename="{record_id}.md"'})
-
-
-@app.get("/app/records/{record_id}.csv", response_class=PlainTextResponse)
-def export_csv(record_id: str):
-    rec = store.get(record_id)
-    if rec is None:
-        return PlainTextResponse("记录不存在", status_code=404)
-    content = rec["result"].get("artifact", {}).get("content", "")
-    if not content:
-        rows = [{"label": m["label"], "value": m["value"]} for m in rec["result"].get("metrics", [])]
-        out = io.StringIO()
-        w = csv.DictWriter(out, fieldnames=["label", "value"])
-        w.writeheader()
-        w.writerows(rows)
-        content = out.getvalue()
-    return PlainTextResponse(content, media_type="text/csv; charset=utf-8",
-                             headers={"Content-Disposition": f'attachment; filename="{record_id}.csv"'})
+    return TEMPLATES.TemplateResponse(request, "list.html", {"records": _recent(40)})
 
 
 @app.get("/app/records/{record_id}", response_class=HTMLResponse)
@@ -147,14 +272,38 @@ def record_detail(request: Request, record_id: str):
     rec = store.get(record_id)
     if rec is None:
         return PlainTextResponse("记录不存在", status_code=404)
-    return TEMPLATES.TemplateResponse(request, "record.html", {"rec": rec})
+    project = rec["fields"]
+    try:
+        data = view(project, project.get("selected_version"))
+    except DomainError:
+        data = None
+    return TEMPLATES.TemplateResponse(request, "record.html", {"rec": rec, "data": data, "project": project})
 
 
-def _markdown(rec: dict[str, Any]) -> str:
-    lines = [f"# {rec['result']['title']}", "", rec["result"]["summary"], ""]
-    for m in rec["result"].get("metrics", []):
+@app.get("/app/records/{record_id}.md", response_class=PlainTextResponse)
+def export_record_md(record_id: str):
+    rec = store.get(record_id)
+    if rec is None:
+        return PlainTextResponse("记录不存在", status_code=404)
+    return PlainTextResponse(_markdown(rec["result"]), media_type="text/markdown; charset=utf-8",
+                             headers={"Content-Disposition": f'attachment; filename="{record_id}.md"'})
+
+
+@app.get("/app/records/{record_id}.csv", response_class=PlainTextResponse)
+def export_record_csv(record_id: str):
+    rec = store.get(record_id)
+    if rec is None:
+        return PlainTextResponse("记录不存在", status_code=404)
+    content = rec["result"].get("artifact", {}).get("content", "")
+    return PlainTextResponse(content, media_type="text/csv; charset=utf-8",
+                             headers={"Content-Disposition": f'attachment; filename="{record_id}.csv"'})
+
+
+def _markdown(result: dict[str, Any]) -> str:
+    lines = [f"# {result['title']}", "", result["summary"], ""]
+    for m in result.get("metrics", []):
         lines.append(f"- **{m['label']}**：{m['value']}")
-    for section in rec["result"].get("sections", []):
+    for section in result.get("sections", []):
         lines += ["", f"## {section['heading']}"]
         if section.get("type") == "table":
             lines.append("| " + " | ".join(section["columns"]) + " |")
@@ -197,7 +346,7 @@ def settings_page(request: Request):
 
 
 @app.post("/app/settings")
-def save_profile(display_name: str = Form("本机用户"), unit: str = Form("件")):
+def save_profile(display_name: str = Form("本机用户"), unit: str = Form("条")):
     save_settings(display_name, unit)
     return RedirectResponse("/app/settings", status_code=303)
 
