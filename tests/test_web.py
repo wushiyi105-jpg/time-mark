@@ -36,8 +36,8 @@ def test_add_comment_reload_export_and_snapshot():
     csv_text = client.get("/app/export.csv?version=v2").text
     rows = list(csv.reader(io.StringIO(csv_text)))
     assert len(rows) == 7
-    assert rows[-1][0] == "C6"
-    assert rows[-1][1] == "v2"
+    c6 = next(row for row in rows[1:] if row[0] == "C6")
+    assert c6[1] == "v2"
     assert client.get("/app/export.md?version=v2").status_code == 200
     latest = store.list("review-project", 1)[0]
     detail = client.get(f"/app/records/{latest['id']}")

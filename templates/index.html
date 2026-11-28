@@ -31,6 +31,7 @@
         <div><span class="eyebrow">PLAYING · {{ data.selected.id|upper }}</span><b>{{ data.selected.label }}</b></div>
         <div class="stage-clock"><span id="clock">00:00.000</span><em>/ {{ data.selected.timecode }}</em></div>
       </div>
+      {% if data.selected.note %}<div class="version-note">版本备注：{{ data.selected.note }}</div>{% endif %}
       <div class="video-frame">
         <video id="review-player" controls preload="metadata" playsinline {% if data.selected.poster %}poster="{{ data.selected.poster }}"{% endif %}>
           <source src="{{ data.selected.url }}" type="video/mp4">
