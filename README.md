@@ -94,7 +94,7 @@ MIT。
 
 ![过期页面 409](assets/shots/time-mark-v0.1.3-stale-409-1280.png)
 
-全部截图见 `assets/shots/`，量值与边界见 `docs/UI-EVIDENCE.md`。
+全部截图见 `assets/shots/`，量值与边界见 `docs/UI-EVIDENCE.md`，完整自检与 CI 证据见 `docs/V0.1.3-VERIFICATION.md`。
 
 ## 作者
 

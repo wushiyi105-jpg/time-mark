@@ -20,3 +20,4 @@ coverage.xml
 pytest.xml
 pytest.log
 legacy-upgrade.log
+artifacts-ci/
