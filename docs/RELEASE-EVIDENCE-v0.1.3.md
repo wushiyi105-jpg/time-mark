@@ -8,6 +8,8 @@
 - JUnit：22 tests / 0 failures / 0 errors / 0 skipped；`pytest.xml` SHA-256 `42d656fe681ad45bd6e4dba9a2d53c57533a8dcb76948f7cc8415eba775e53e7`。
 - Coverage：`line-rate=0.7657`（657/858），`coverage.xml` SHA-256 `c6fd5b08d2b1d4b2346c384e59dee0ed028ce8ffcb94700ff7adff6fb270debd`。
 - Artifact `pytest-report` ID `15328358453`，5033 bytes，GitHub digest `sha256:7208d3dcb8142191870df0cc12e39c00cb5fbe8d14612520875ef57dec35430c`；含 `pytest.xml`、`pytest.log`、`coverage.xml`、`legacy-upgrade.log`。
+- tag 对象 `01bfb6e16fab622f7385d3702738363a7e4b2f98`，target `8a8735a4854905df3e167f1683cbff7e564a3e4a`，即 docs 提交 `8a8735a`。
+- tag Actions：run [`46309127130`](https://github.com/wushiyi105-jpg/time-mark/actions/runs/46309127130)，job `141491249881`，head `8a8735a`，success；artifact `15329122377`，5031 bytes，digest `sha256:00b26c8a454cd4736d8b96c47846ea718474775c1e525a1aee72b98ab999c694`。
 
 ## Release 资产（上传前本地摘要）
 
@@ -33,6 +35,13 @@
 
 - 截图 ZIP 19 个条目；手机录屏为 Playwright `390×844` 浏览器窗口录制，不是手机系统级录屏。
 - 资产中的 `time-mark-v0.1.2.db` 是未经 Alembic 标记的 v0.1.2 样本库；Release 的 `legacy-upgrade.log` 是 CI 升级到 `0001` 后的核对输出。
+
+## Release 发布与下载核验
+
+- Release ID `462660778`，页面 `https://github.com/wushiyi105-jpg/time-mark/releases/tag/v0.1.3`，published，15 个资产，`state=uploaded`。
+- 15 个资产的 GitHub API `digest` 与上表 SHA-256 全部一致；`gh release download` 取回 15/15，其中 14 个内容文件重算 SHA-256 与清单零差异，清单自身摘要 `4635934c85dbaa3c158fd61b0854fa05ecde636024d01e55f4a7cbcf9f895dcd`。
+- 下载的 `time-mark-v0.1.3-legacy-v0.1.2.db` 复制后经 `alembic upgrade head` 到 `0001`，28672 bytes、1 条记录、2 版本、5 意见、`integrity_check=ok`；`scripts/check_legacy_db.py` 通过。
+- 下载的 `pytest.xml` 复算为 22 tests / 0 failures / 0 errors / 0 skipped；`coverage.xml` 为 657/858、0.7657。
 
 ## 标签与边界
 
