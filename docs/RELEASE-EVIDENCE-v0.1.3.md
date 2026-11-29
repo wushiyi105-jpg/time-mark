@@ -3,13 +3,13 @@
 ## 代码与 CI
 
 - 代码提交：`0134e32945d7d375897452ba79ac3545e2d0de8e`
-- 证据/文档提交与 tag target：本文所在的 docs 提交（tag `v0.1.3` 指向该提交，可用 `git rev-parse v0.1.3^{commit}` 核验）
+- 证据/文档提交与 tag target：`8a8735a4854905df3e167f1683cbff7e564a3e4a`（tag `v0.1.3` 指向该提交，可用 `git rev-parse v0.1.3^{commit}` 核验）
 - Actions：run [`46308576127`](https://github.com/wushiyi105-jpg/time-mark/actions/runs/46308576127)，job `141489502128`，head `0134e32`，attempt 1，conclusion success。
 - JUnit：22 tests / 0 failures / 0 errors / 0 skipped；`pytest.xml` SHA-256 `42d656fe681ad45bd6e4dba9a2d53c57533a8dcb76948f7cc8415eba775e53e7`。
 - Coverage：`line-rate=0.7657`（657/858），`coverage.xml` SHA-256 `c6fd5b08d2b1d4b2346c384e59dee0ed028ce8ffcb94700ff7adff6fb270debd`。
 - Artifact `pytest-report` ID `15328358453`，5033 bytes，GitHub digest `sha256:7208d3dcb8142191870df0cc12e39c00cb5fbe8d14612520875ef57dec35430c`；含 `pytest.xml`、`pytest.log`、`coverage.xml`、`legacy-upgrade.log`。
 - tag 对象 `01bfb6e16fab622f7385d3702738363a7e4b2f98`，target `8a8735a4854905df3e167f1683cbff7e564a3e4a`，即 docs 提交 `8a8735a`。
-- tag Actions：run [`46309127130`](https://github.com/wushiyi105-jpg/time-mark/actions/runs/46309127130)，job `141491249881`，head `8a8735a`，success；artifact `15329122377`，5031 bytes，digest `sha256:00b26c8a454cd4736d8b96c47846ea718474775c1e525a1aee72b98ab999c694`。
+- tag Actions：run [`46309127130`](https://github.com/wushiyi105-jpg/time-mark/actions/runs/46309127130)，job `141491249881`，head `8a8735a`，success；artifact `15329122377`，5031 bytes，digest `sha256:00b26c8a454cd4736d8b96c47846ea718474775c1e525a1aee72b98ab999c694`；下载件 JUnit 22/22、0 失败/错误/跳过，coverage 657/858=0.7657。
 
 ## Release 资产（上传前本地摘要）
 
@@ -45,7 +45,7 @@
 
 ## 标签与边界
 
-- 标签 `v0.1.3` 必须创建在本文所在的 docs 提交上，不移 `v0.1.2`；annotated tag object 与 target 在 `docs` 提交、Actions tag run 和 Release 页面三处可交叉核验。
+- 标签 `v0.1.3` 创建在 `8a8735a` 上，不移 `v0.1.2`；annotated tag object 与 target 在 `docs` 提交、Actions tag run 和 Release 页面三处可交叉核验。
 - 手机/键盘/慢网为 Edge + CDP 模拟；真实用户 0、真实模型 Key 0；本机无 Docker。
 - 本仓不宣称 UI 24/30 或 85/100 已签收，等待批次复核。
 
