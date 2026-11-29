@@ -1,0 +1,374 @@
+{
+  "generated_at": "2026-11-29T20:46:35.929490+00:00",
+  "base_url": "http://127.0.0.1:8044",
+  "db": "D:\\agent-portfolio\\_new24\\time-mark\\data\\evidence-v0.1.3.db",
+  "db_bytes": 344064,
+  "browser": {
+    "engine": "Microsoft Edge",
+    "version": "158.0.4370.45",
+    "headless": true
+  },
+  "playwright": {
+    "mobile": "390x844 CDP simulated",
+    "weak_network": "CDP latency 900ms",
+    "not_real_device": true
+  },
+  "screenshots": [
+    {
+      "name": "time-mark-v0.1.3-landing-1280.png",
+      "bytes": 200995,
+      "sha256": "7e0f30c6dc43cac07a9e5e992063a3b7bf6fcb0b13d05a706f2b09807cfef72b",
+      "width": 1280,
+      "height": 1000
+    },
+    {
+      "name": "time-mark-v0.1.3-workbench-1280.png",
+      "bytes": 273054,
+      "sha256": "7e721d07032a96041677c91b8a53f0b09c053ded3e3ec828229617f7c937d603",
+      "width": 1280,
+      "height": 1000
+    },
+    {
+      "name": "time-mark-v0.1.3-settings-1280.png",
+      "bytes": 79899,
+      "sha256": "9202ce70124ff926b03568f81f9ed6ba3af1378e8f901cd5b4d2ba9a0581582c",
+      "width": 1280,
+      "height": 1000
+    },
+    {
+      "name": "time-mark-v0.1.3-stale-409-1280.png",
+      "bytes": 268330,
+      "sha256": "1998a8d597b1792a995a6e7e71c82c87bb3fdd47cc60ee083c86e4be586f6a0a",
+      "width": 1280,
+      "height": 1000
+    },
+    {
+      "name": "time-mark-v0.1.3-version-import-1280.png",
+      "bytes": 207488,
+      "sha256": "a0ca278890f31d6f2f6e34b54829e7e6d860bae71886b7e892cecf21c48f4632",
+      "width": 1280,
+      "height": 1000
+    },
+    {
+      "name": "time-mark-v0.1.3-workbench-390.png",
+      "bytes": 77952,
+      "sha256": "0ee2c21f5129d68cd4b63212b0d8dace07ae8aeb9f7c25df09561fa99f15e58d",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "time-mark-v0.1.3-comment-390.png",
+      "bytes": 75636,
+      "sha256": "d98f6d60939ed691e44e716ab94d085c211a133670de08bf757bc838f09ce43a",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "time-mark-v0.1.3-comment-card-390.png",
+      "bytes": 41964,
+      "sha256": "753348a71d4598702ee7f5407daece044a47277be7619f99a1deba8b837a63de",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "time-mark-v0.1.3-status-390.png",
+      "bytes": 75876,
+      "sha256": "900d307d5ef905016c8650da0d026d003d710c60e270e0fe3916a8247a18f571",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "time-mark-v0.1.3-status-card-390.png",
+      "bytes": 41518,
+      "sha256": "2e565fc7c10dd2e65df277b303ffb7ecd6957f58ff5bbc75af3a39d16ee4ab3a",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "time-mark-v0.1.3-old-jump-390.png",
+      "bytes": 43975,
+      "sha256": "b3e75cc3c3f1464e67f7bf138a9204092ce3e81ac837a564b127610a1c521086",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "time-mark-v0.1.3-upload-mismatch-390.png",
+      "bytes": 79849,
+      "sha256": "faf76213a9dd787702d66d031b1d57e190254531e4722027f81f3224b1018d92",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "time-mark-v0.1.3-upload-corrupt-390.png",
+      "bytes": 80613,
+      "sha256": "26c5c577e40a41539580a33764193498e01f5ae9c6685c8ecc0e40e1cbdf2789",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "time-mark-v0.1.3-records-390.png",
+      "bytes": 53935,
+      "sha256": "003836481794a67a2d23b956ee988b87ba02c5d3646bca8d83d0938526d29c9f",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "time-mark-v0.1.3-record-revisit-390.png",
+      "bytes": 83082,
+      "sha256": "402280de31bed7d4da648b31196540c068ae21d9baa08bc925f379353fbd0f5b",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "time-mark-v0.1.3-busy-slow-390.png",
+      "bytes": 38692,
+      "sha256": "1924f33b77af35555e9e810d37f0d294de232423f1de3bf312bc401923dde21a",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "time-mark-v0.1.3-focus-390.png",
+      "bytes": 26073,
+      "sha256": "6369148854a4c3c9fad42a35803889174aee5568d8e05922385dc841de77e33d",
+      "width": 390,
+      "height": 520
+    },
+    {
+      "name": "time-mark-v0.1.3-keyboard-import-390.png",
+      "bytes": 26618,
+      "sha256": "5ebbdee652b4788a21eaf386f62829a4a103e454bcd0faba8326516eb2354158",
+      "width": 390,
+      "height": 520
+    },
+    {
+      "name": "time-mark-v0.1.3-workbench-360.png",
+      "bytes": 73196,
+      "sha256": "17893784badf4f108a97d78c72d818e69991bb6bfc30efb7e08a562b44e9ff1f",
+      "width": 360,
+      "height": 800
+    }
+  ],
+  "recordings": [
+    {
+      "name": "time-mark-v0.1.3-flow-390.webm",
+      "bytes": 1794734,
+      "sha256": "2af255c83d68457fa413019f3fe3e0a079664e86b510862580763a023f4c54c3",
+      "kind": "mobile-flow-390"
+    }
+  ],
+  "records": {
+    "latest_ids": [
+      "4c84300dcfa2",
+      "4d0de18607f7",
+      "2ccbeaac7fcb",
+      "52868ae3e578",
+      "37c04f64918f",
+      "17881a69d630",
+      "4696e094cb60",
+      "5f3d637d68db"
+    ],
+    "count": 8,
+    "latest_revision": "4c84300dcfa2"
+  },
+  "latest": {
+    "selected_version": "v2",
+    "versions": 3,
+    "comments": 9,
+    "summary": "V2 复剪 共 6 条意见，6 条未结；另有 3 条旧版意见仍指向原视频。"
+  },
+  "stale_submit": {
+    "old_revision": "4696e094cb60",
+    "first_status": 303,
+    "stale_status": 409,
+    "stale_text": "页面已更新（可能有其他人先提交），请刷新到最新意见后再重试。",
+    "new_revision": "17881a69d630",
+    "retry_status": 303
+  },
+  "upload": {
+    "success_status": 303,
+    "v3_url": "http://127.0.0.1:8044/app?version=v3&notice=%E6%96%B0%E7%89%88%E6%9C%AC%E5%B7%B2%E5%AF%BC%E5%85%A5%E5%B9%B6%E7%BB%91%E5%AE%9A%E8%A7%86%E9%A2%91%E5%93%88%E5%B8%8C",
+    "mismatch_status": 400,
+    "mismatch_text": "表单时长 00:05.000 与服务端实测 00:08.000 不一致，未登记版本；请按实际时长重新填写。",
+    "corrupt_status": 400,
+    "corrupt_text": "文件内容不是可播放的视频（ffmpeg 解码失败：Error opening input files: Invalid data found when processing input）",
+    "uploads_before_errors": [
+      "upload-9e7fa447220e.mp4"
+    ],
+    "uploads_after_errors": [
+      "upload-9e7fa447220e.mp4"
+    ],
+    "rejected_uploads_unchanged": true
+  },
+  "mobile_comment_status": 303,
+  "mobile_status_change_status": 303,
+  "mobile_status_notice": "C4 已标为待复核",
+  "old_jump": {
+    "url": "http://127.0.0.1:8044/app?version=v1&anchor=C3",
+    "current_time": 9.654,
+    "anchor_flash": true
+  },
+  "revisit_url": "http://127.0.0.1:8044/app/records/4d0de18607f7",
+  "export": {
+    "csv_bytes": 1440,
+    "csv_sha256": "26037681aad6ce081927c400daa7b623b64618271be43a5c50a6046504ba5205",
+    "csv_lines": 9,
+    "md_bytes": 1917,
+    "md_sha256": "ea7347953f0d3a10d031516d415c7cd5c8b66077da6155fd600c672de6217690"
+  },
+  "touch_targets": [
+    {
+      "text": "导出修改单",
+      "width": 178,
+      "height": 44,
+      "cls": "btn small"
+    },
+    {
+      "text": "Markdown",
+      "width": 178,
+      "height": 44,
+      "cls": "btn ghost small"
+    },
+    {
+      "text": "从播放位置取起点",
+      "width": 332,
+      "height": 44,
+      "cls": "btn ghost small"
+    },
+    {
+      "text": "取终点",
+      "width": 332,
+      "height": 44,
+      "cls": "btn ghost small"
+    },
+    {
+      "text": "加入意见",
+      "width": 332,
+      "height": 44,
+      "cls": "btn small"
+    },
+    {
+      "text": "登记为新版本",
+      "width": 362,
+      "height": 44,
+      "cls": "btn small"
+    },
+    {
+      "text": "送复核",
+      "width": 44,
+      "height": 44,
+      "cls": "text-btn"
+    },
+    {
+      "text": "标已处理",
+      "width": 46,
+      "height": 44,
+      "cls": "text-btn strong"
+    },
+    {
+      "text": "送复核",
+      "width": 44,
+      "height": 44,
+      "cls": "text-btn"
+    },
+    {
+      "text": "标已处理",
+      "width": 46,
+      "height": 44,
+      "cls": "text-btn strong"
+    },
+    {
+      "text": "送复核",
+      "width": 44,
+      "height": 44,
+      "cls": "text-btn"
+    },
+    {
+      "text": "标已处理",
+      "width": 46,
+      "height": 44,
+      "cls": "text-btn strong"
+    },
+    {
+      "text": "标已处理",
+      "width": 46,
+      "height": 44,
+      "cls": "text-btn strong"
+    },
+    {
+      "text": "恢复种子审片项目",
+      "width": 80,
+      "height": 44,
+      "cls": "link-btn"
+    }
+  ],
+  "minimum_primary_touch": {
+    "comment_submit": 332,
+    "comment_submit_height": 44
+  },
+  "contrast": {
+    ".deck": null,
+    ".fine": {
+      "fg": "rgb(149, 161, 167)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "ratio": 5.78
+    },
+    ".text-btn": {
+      "fg": "rgb(149, 161, 167)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "ratio": 7.93
+    },
+    ".note-card p": {
+      "fg": "rgb(238, 241, 242)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "ratio": 18.48
+    },
+    ".open-count": {
+      "fg": "rgb(226, 138, 59)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "ratio": 6.67
+    },
+    ".btn": {
+      "fg": "rgb(20, 20, 20)",
+      "bg": "rgb(226, 138, 59)",
+      "ratio": 6.96
+    },
+    ".old-link": {
+      "fg": "rgb(94, 181, 198)",
+      "bg": "rgba(0, 0, 0, 0)",
+      "ratio": 8.89
+    },
+    ".alert": {
+      "fg": "rgb(240, 180, 180)",
+      "bg": "color(srgb 0.886275 0.541176 0.231373 / 0.08)",
+      "ratio": 11.85
+    }
+  },
+  "focus": {
+    "id": "start-ms",
+    "outline": "rgb(226, 138, 59) solid 3px",
+    "outlineOffset": "2px",
+    "viewport": "width=device-width,initial-scale=1",
+    "innerHeight": 520
+  },
+  "keyboard_details_expanded": true,
+  "narrow": {
+    "docWidth": 360,
+    "bodyWidth": 360
+  },
+  "busy_network": {
+    "latency_ms": 900,
+    "button_text": "正在保存…",
+    "status": 303
+  },
+  "artifacts": {
+    "csv": "assets/time-mark-review-v0.1.3.csv",
+    "md": "assets/time-mark-review-v0.1.3.md",
+    "recording": "assets/time-mark-v0.1.3-flow-390.webm"
+  },
+  "boundaries": [
+    "手机、键盘和弱网为 Playwright + Microsoft Edge + CDP 模拟，不是真机或真实运营商网络。",
+    "真实用户 0、真实模型 Key 0；未调用模型。",
+    "本机无 Docker，本轮不声明 Docker。",
+    "慢网截图使用 CDP 900ms 延迟，不是实际手机网络测速。"
+  ]
+}

@@ -13,15 +13,16 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from time_mark.adapters.db import init_db, store
+from time_mark.adapters.media import MediaError, probe_video
 from time_mark.adapters.model_api import OpenAICompatibleClient
 from time_mark.app.assistant import generate_draft
 from time_mark.app.review import (
     DomainError,
-    add_project_comment,
-    change_status,
+    add_project_comment_atomic,
+    change_status_atomic,
     current_result,
     ensure_project,
-    import_project_version,
+    import_project_version_atomic,
     reset_project,
     view,
 )
@@ -163,13 +164,15 @@ def create_comment(
     end_ms: str = Form(""),
     kind: str = Form(""),
     text: str = Form(""),
+    base_revision: str = Form(""),
 ):
     project = ensure_project()
     form_values = {"version": version, "start_ms": start_ms, "end_ms": end_ms, "kind": kind, "text": text}
     try:
-        project = add_project_comment(project, version, start_ms, end_ms, kind, text)
+        project = add_project_comment_atomic(version, start_ms, end_ms, kind, text, base_revision)
     except DomainError as exc:
-        return _render_workbench(request, project, selected=version, values=form_values, error=str(exc), status_code=400)
+        code = 409 if "页面已更新" in str(exc) else 400
+        return _render_workbench(request, project, selected=version, values=form_values, error=str(exc), status_code=code)
     return RedirectResponse(f"/app?version={version}&notice=已加入一条意见", status_code=303)
 
 
@@ -179,14 +182,16 @@ def comment_status(
     comment_id: str,
     status: str = Form("待处理"),
     version: str = Form(""),
+    base_revision: str = Form(""),
 ):
     project = ensure_project()
     if status not in STATUSES:
         return _render_workbench(request, project, selected=version, error="未知意见状态", status_code=400)
     try:
-        project = change_status(project, comment_id, status)
+        project = change_status_atomic(comment_id, status, base_revision)
     except DomainError as exc:
-        return _render_workbench(request, project, selected=version, error=str(exc), status_code=400)
+        code = 409 if "页面已更新" in str(exc) else 400
+        return _render_workbench(request, project, selected=version, error=str(exc), status_code=code)
     return RedirectResponse(f"/app?version={version}&notice={comment_id} 已标为{status}", status_code=303)
 
 
@@ -196,6 +201,7 @@ async def upload_version(
     file: UploadFile = File(...),
     duration_ms: int = Form(...),
     note: str = Form(""),
+    base_revision: str = Form(""),
 ):
     project = ensure_project()
     suffix = Path(file.filename or "").suffix.lower()
@@ -210,22 +216,39 @@ async def upload_version(
         return _render_workbench(request, project, error="文件内容不是可播放的 WebM", status_code=400)
     if suffix != ".webm" and b"ftyp" not in raw[:32]:
         return _render_workbench(request, project, error="文件内容不是可播放的 MP4/MOV", status_code=400)
+
     digest = hashlib.sha256(raw).hexdigest()
+    probe_path = UPLOAD_DIR / f"probe-{uuid4().hex[:12]}{suffix}"
     stored_name = f"upload-{uuid4().hex[:12]}{suffix}"
     path = UPLOAD_DIR / stored_name
-    path.write_bytes(raw)
+    probe_path.write_bytes(raw)
     try:
-        project = import_project_version(
-            project,
+        actual_ms = probe_video(probe_path)
+    except MediaError as exc:
+        probe_path.unlink(missing_ok=True)
+        return _render_workbench(request, project, error=str(exc), status_code=400)
+    if abs(actual_ms - duration_ms) > 250:
+        probe_path.unlink(missing_ok=True)
+        actual_time = timecode(actual_ms)
+        declared_time = timecode(duration_ms)
+        return _render_workbench(
+            request, project,
+            error=f"表单时长 {declared_time} 与服务端实测 {actual_time} 不一致，未登记版本；请按实际时长重新填写。",
+            status_code=400,
+        )
+    probe_path.replace(path)
+    try:
+        project = import_project_version_atomic(
             filename=file.filename or stored_name,
             url=f"/media/{stored_name}",
-            duration_ms=duration_ms,
+            duration_ms=actual_ms,
             sha256=digest,
             note=note,
+            base_revision=base_revision,
         )
     except DomainError as exc:
         path.unlink(missing_ok=True)
-        code = 409 if "已作为" in str(exc) else 400
+        code = 409 if ("已作为" in str(exc) or "页面已更新" in str(exc)) else 400
         return _render_workbench(request, project, error=str(exc), status_code=code)
     new_id = project["versions"][-1]["id"]
     return RedirectResponse(f"/app?version={new_id}&notice=新版本已导入并绑定视频哈希", status_code=303)

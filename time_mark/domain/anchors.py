@@ -5,7 +5,7 @@ import copy
 import csv
 import io
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import Any, cast
 
 LOCAL_TZ = timezone(timedelta(hours=8))
 KINDS = ("画面", "声音", "字幕", "剪辑")
@@ -150,7 +150,7 @@ def build_view(project: dict[str, Any], selected_version: str | None = None) -> 
     if not versions:
         raise DomainError("项目还没有视频版本")
     selected_candidate = selected_version or project.get("selected_version")
-    selected_id = selected_candidate if any(v["id"] == selected_candidate for v in versions) else versions[0]["id"]
+    selected_id = cast(str, selected_candidate if any(v["id"] == selected_candidate for v in versions) else versions[0]["id"])
     selected = _version(project, selected_id)
     comments = project.get("comments", [])
     current = sorted((c for c in comments if c["version"] == selected_id), key=lambda c: (c["start_ms"], c["id"]))

@@ -10,11 +10,12 @@ jobs:
           python-version: "3.12"
       - run: uv sync --locked
       - run: uv run ruff check .
-      - name: pytest with JUnit
+      - run: uv run mypy time_mark
+      - name: pytest with JUnit and coverage
         run: |
           set -o pipefail
-          uv run pytest -q --junitxml=pytest.xml 2>&1 | tee pytest.log
-      - name: Test counts
+          uv run pytest -q --junitxml=pytest.xml --cov=time_mark --cov-report=term-missing --cov-report=xml:coverage.xml 2>&1 | tee pytest.log
+      - name: Test counts and coverage gate
         if: always()
         run: |
           python - <<'PY'
@@ -29,8 +30,15 @@ jobs:
           passed = tests - failures - errors - skipped
           line = f'collected={tests} passed={passed} failed={failures} errors={errors} skipped={skipped}'
           print(line)
+          rate = 0.0
+          if os.path.exists('coverage.xml'):
+              coverage = ET.parse('coverage.xml').getroot()
+              rate = float(coverage.get('line-rate', 0))
+              print(f'coverage line-rate={rate:.4f}')
+          if rate < 0.70:
+              raise SystemExit(f'coverage gate failed: {rate:.4f} < 0.70')
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as out:
-              out.write(f'### time-mark pytest\n\ncommit `{os.environ["GITHUB_SHA"]}`\n\n`{line}`\n\n')
+              out.write(f'### time-mark pytest\n\ncommit `{os.environ["GITHUB_SHA"]}`\n\n`{line}`\n\n`coverage line-rate={rate:.4f}`\n\n')
               out.write('```xml\n')
               out.write(open('pytest.xml', encoding='utf-8').read())
               out.write('\n```\n')
@@ -38,6 +46,15 @@ jobs:
       - name: JUnit log
         if: always()
         run: cat pytest.xml
+      - name: Empty database migration
+        run: |
+          rm -f /tmp/time-mark-empty.db
+          TIME_MARK_DB=/tmp/time-mark-empty.db uv run alembic upgrade head
+      - name: v0.1.2 sample database upgrade and data check
+        run: |
+          cp tests/fixtures/time-mark-v0.1.2.db /tmp/time-mark-legacy.db
+          TIME_MARK_DB=/tmp/time-mark-legacy.db uv run alembic upgrade head 2>&1 | tee legacy-upgrade.log
+          TIME_MARK_DB=/tmp/time-mark-legacy.db uv run python scripts/check_legacy_db.py /tmp/time-mark-legacy.db 2>&1 | tee -a legacy-upgrade.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -45,4 +62,5 @@ jobs:
           path: |
             pytest.xml
             pytest.log
-      - run: uv run alembic upgrade head
+            coverage.xml
+            legacy-upgrade.log

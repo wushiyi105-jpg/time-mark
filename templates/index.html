@@ -22,6 +22,7 @@
   </section>
 
   {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+  <div class="alert" id="client-error" role="alert" hidden></div>
   {% if notice %}<div class="notice-bar">{{ notice }}</div>{% endif %}
   {% if draft %}<div class="draftbar">已带入 AI 助手草稿：{{ draft.fields.get('version','') }} / {{ draft.fields.get('start_ms','') }}–{{ draft.fields.get('end_ms','') }} ms。请核对后再加入。<a href="/app?version={{ data.selected_id }}">清掉草稿</a></div>{% endif %}
 
@@ -53,6 +54,7 @@
 
       <form class="add-note" method="post" action="/app/comments" id="comment-form">
         <div class="form-head"><h2>加一条时间点意见</h2><span>绑定 {{ data.selected.label }}</span></div>
+        <input type="hidden" name="base_revision" value="{{ data.project.revision }}">
         <div class="form-grid">
           <label><span>版本</span><input name="version" value="{{ values.get('version', data.selected_id) }}" readonly></label>
           <label><span>起点 ms</span><input type="number" min="0" step="1" name="start_ms" id="start-ms" value="{{ values.get('start_ms','2000') }}"></label>
@@ -79,6 +81,7 @@
           <label><span>视频文件</span><input type="file" name="file" id="video-file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v,.mp4,.webm,.mov,.m4v" required></label>
           <label><span>版本备注</span><input name="note" maxlength="160" placeholder="例如：客户回片，调色后"></label>
           <input type="hidden" name="duration_ms" id="duration-ms">
+          <input type="hidden" name="base_revision" value="{{ data.project.revision }}">
           <div class="import-foot"><span id="file-meta">先选视频，浏览器会读时长。</span><button class="btn small" type="submit" id="import-submit" disabled>登记为新版本</button></div>
         </form>
       </details>
@@ -101,6 +104,7 @@
             <span><b>{{ c.id }}</b> · {{ c.status }}</span>
             <form method="post" action="/app/comments/{{ c.id }}/status" class="status-form">
               <input type="hidden" name="version" value="{{ data.selected_id }}">
+              <input type="hidden" name="base_revision" value="{{ data.project.revision }}">
               {% if c.status == '待处理' %}
               <button name="status" value="待复核" class="text-btn">送复核</button>
               <button name="status" value="已处理" class="text-btn strong">标已处理</button>
@@ -227,6 +231,60 @@ fileInput?.addEventListener('change', () => {
     importSubmit.disabled = !(ms >= 1000 && ms <= 600000);
   };
   probe.onerror = () => { fileMeta.textContent = '浏览器读不出这个视频，换 MP4/WebM 再试'; importSubmit.disabled = true; };
+});
+
+function showClientError(message) {
+  const box = document.getElementById('client-error');
+  if (!box) return;
+  box.textContent = message;
+  box.hidden = false;
+  box.scrollIntoView({block: 'center', behavior: 'smooth'});
+}
+async function postForm(event, form, button, busyText) {
+  if (event.defaultPrevented) return;
+  event.preventDefault();
+  const original = button ? button.textContent : '';
+  if (button) { button.disabled = true; button.textContent = busyText; }
+  form.setAttribute('aria-busy', 'true');
+  const body = new FormData(form);
+  if (button?.name) body.append(button.name, button.value);
+  try {
+    const response = await fetch(form.action, {
+      method: form.method || 'POST',
+      body: body,
+      redirect: 'follow',
+      headers: {'Accept': 'text/html'},
+    });
+    const html = await response.text();
+    if (response.redirected) { window.location.assign(response.url); return; }
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const message = doc.querySelector('.alert')?.textContent?.trim() || `提交失败（HTTP ${response.status}）`;
+    if (!response.ok) {
+      showClientError(message);
+      if (button) { button.disabled = false; button.textContent = original; }
+      form.removeAttribute('aria-busy');
+      return;
+    }
+    document.open(); document.write(html); document.close();
+  } catch (err) {
+    showClientError('网络中断，内容还在表单里；恢复网络后点同一按钮重试。');
+    if (button) { button.disabled = false; button.textContent = original; }
+    form.removeAttribute('aria-busy');
+  }
+}
+const commentForm = document.getElementById('comment-form');
+commentForm?.addEventListener('submit', (event) => {
+  postForm(event, commentForm, commentForm.querySelector('button[type="submit"]'), '正在保存…');
+});
+document.querySelectorAll('.status-form').forEach((form) => {
+  form.addEventListener('submit', (event) => {
+    const button = event.submitter || form.querySelector('button[type="submit"]');
+    postForm(event, form, button, '正在更新…');
+  });
+});
+const importForm = document.getElementById('import-form');
+importForm?.addEventListener('submit', (event) => {
+  postForm(event, importForm, importSubmit, '正在校验视频…');
 });
 </script>
 {% endblock %}

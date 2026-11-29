@@ -1,11 +1,12 @@
 """产品配置：文案、字段、样例和主题只在这里改。"""
+from typing import Any
 
-PRODUCT = {
+PRODUCT: dict[str, Any] = {
   "name": "Time Mark",
   "scope": "local",
   "slug": "time-mark",
   "pkg": "time_mark",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "cn": "时间点意见",
   "kicker": "视频审片 · 按版本落点",
   "headline": "这条意见，属于旧版第 9.2 秒。",

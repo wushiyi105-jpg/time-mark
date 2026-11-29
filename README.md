@@ -35,7 +35,9 @@ uv run python -m time_mark web --port 8000
 
 - 一条意见只能有一个版本；跨版本不自动对齐。
 - 时间范围用整数毫秒保存；终点必须晚于起点且不得超过该版本时长。越界会回到表单并保留输入，不写快照。
-- 导入视频支持 MP4 / WebM / MOV / M4V，≤ 50 MB；浏览器读取时长，服务端计算 SHA-256。同一内容哈希不重复登记，避免把一个文件当成两个版本。
+- 导入视频支持 MP4 / WebM / MOV / M4V，≤ 50 MB；浏览器读取的时长只是线索，服务端会用 ffmpeg 完整解码并读取实际时长。声明时长与实测相差超过 250 ms、或文件不可解码时，拒绝登记并删除临时文件，不新增版本。
+- 同一内容哈希不重复登记，避免把一个文件当成两个版本；拒绝或冲突时上传文件会被清理。
+- 新增意见、改状态和导入版本都在 SQLite `BEGIN IMMEDIATE` 内读取最新快照再追加记录；表单带 `revision`，过期页面提交返回 409，刷新后可重试，避免两个页面各写一份旧快照。
 - CSV 是统一 13 列的宽表（含 UTC 原文时间和 UTC+8 可读时间），直接用 `csv` 可读；没有两段表头或空行。界面中的项目更新时间、意见日期和快照时间均按 UTC+8 显示。
 
 ## 页面
@@ -62,7 +64,8 @@ FastAPI + Jinja + SQLite + SQLAlchemy + Alembic + Pydantic + Typer，Python ≥3
 
 ```powershell
 uv run ruff check .
-uv run pytest
+uv run mypy time_mark
+uv run pytest --cov=time_mark
 uv run alembic upgrade head
 ```
 
@@ -71,24 +74,28 @@ uv run alembic upgrade head
 - 本地单机版，无多用户登录；身份与偏好存 `data/settings.json`。
 - 样片是合成的审片测试视频，不包含真实客户素材；真实用户试用与收费假设尚未验证。
 - 浏览器原生 `<video>` 播放；暂不做波形图、逐帧步进或多人同时评论。
-- 上传时用浏览器探测时长，服务端不重新解码；极端损坏的视频可能到播放时才暴露。
+- 上传会用 ffmpeg 完整解码，但 50 MB 视频仍需在本机短时间内完成解码；超时按无效文件拒绝。CI 的视频测试使用仓库内 8–12 秒样片。
 
 ## 许可
 
-MIT。作者署名 shiyi。
+MIT。
 
 ## 界面证据
 
-以下是本机真实服务、Playwright + Chrome 无头截图的页面，不是效果图。种子视频、意见和 CSV 都来自同一项目快照：
+以下是本机真实服务、Playwright + Microsoft Edge 无头截图的页面，不是效果图。种子视频、意见和 CSV 都来自同一项目快照：
 
-![审片台 1280](assets/shots/time-mark-workbench-1280.png)
+![审片台 1280](assets/shots/time-mark-v0.1.3-workbench-1280.png)
 
-![旧版意见定位](assets/shots/time-mark-old-version-1280.png)
+![手机打点](assets/shots/time-mark-v0.1.3-comment-card-390.png)
 
-![新增意见后](assets/shots/time-mark-added-1280.png)
+![旧版回跳](assets/shots/time-mark-v0.1.3-old-jump-390.png)
 
-![越界被拦下](assets/shots/time-mark-blocked-1280.png)
+![声明时长不一致被拦下](assets/shots/time-mark-v0.1.3-upload-mismatch-390.png)
 
-![快照 390](assets/shots/time-mark-result-390.png)
+![过期页面 409](assets/shots/time-mark-v0.1.3-stale-409-1280.png)
 
-全部截图见 `assets/shots/`。
+全部截图见 `assets/shots/`，量值与边界见 `docs/UI-EVIDENCE.md`。
+
+## 作者
+
+shiyi · GitHub [@wushiyi105-jpg](https://github.com/wushiyi105-jpg) · 18384198104

@@ -7,7 +7,16 @@ __pycache__/
 data/*.db
 data/settings.json
 data/uploads/
+data/*.log
+data/*.pid
+data/time-mark-v013-video/
+data/corrupt-ftyp.mp4
 *.egg-info/
 dist/
 build/
 screenshots/
+.coverage
+coverage.xml
+pytest.xml
+pytest.log
+legacy-upgrade.log

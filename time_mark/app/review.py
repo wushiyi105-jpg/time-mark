@@ -4,10 +4,10 @@ from __future__ import annotations
 import hashlib
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 from uuid import uuid4
 
-from time_mark.adapters.db import store
+from time_mark.adapters.db import init_db, store
 from time_mark.domain.anchors import (
     DomainError,
     add_comment,
@@ -92,46 +92,82 @@ def seed_project() -> dict[str, Any]:
 def ensure_project() -> dict[str, Any]:
     rec = store.latest(KIND)
     if rec is None:
-        project = seed_project()
-        save_project(project)
-        return project
-    return rec["fields"]
+        return reset_project()
+    project = rec["fields"]
+    # 旧库没有 revision 字段；最新记录 id 就是这一版的修订号。
+    project["revision"] = rec["id"]
+    return project
 
 
 def save_project(project: dict[str, Any]) -> str:
+    """兼容入口：把给定快照直接落库。业务路由使用下面的 *_atomic。"""
     project["updated_at"] = datetime.now(timezone.utc).isoformat()
     result = build_result(project, project.get("selected_version") or "v2")
     record_id = uuid4().hex[:12]
+    project["revision"] = record_id
     store.save(KIND, "ok", project, result, record_id)
     return record_id
 
 
+def _check_revision(base_revision: str, current_revision: str | None) -> None:
+    if base_revision and base_revision != (current_revision or ""):
+        raise DomainError("页面已更新（可能有其他人先提交），请刷新到最新意见后再重试。")
+
+
+def _mutate(action: Callable[[dict[str, Any] | None, str | None], tuple[dict[str, Any], dict[str, Any]]]) -> dict[str, Any]:
+    updated, _ = store.mutate(KIND, action)
+    return updated
+
+
 def reset_project() -> dict[str, Any]:
-    project = seed_project()
-    save_project(project)
-    return project
+    init_db()
+
+    def action(_current: dict[str, Any] | None, _revision: str | None) -> tuple[dict[str, Any], dict[str, Any]]:
+        project = seed_project()
+        return project, build_result(project, "v2")
+
+    return _mutate(action)
 
 
-def add_project_comment(project: dict[str, Any], version_id: str, start: Any, end: Any, kind: str, text: str) -> dict[str, Any]:
-    updated = add_comment(project, version_id, start, end, kind, text)
-    updated["selected_version"] = version_id
-    save_project(updated)
-    return updated
+def add_project_comment_atomic(
+    version_id: str, start: Any, end: Any, kind: str, text: str, base_revision: str = ""
+) -> dict[str, Any]:
+    def action(current: dict[str, Any] | None, revision: str | None) -> tuple[dict[str, Any], dict[str, Any]]:
+        project = current or seed_project()
+        _check_revision(base_revision, revision)
+        updated = add_comment(project, version_id, start, end, kind, text)
+        updated["selected_version"] = version_id
+        return updated, build_result(updated, version_id)
+
+    return _mutate(action)
 
 
-def change_status(project: dict[str, Any], comment_id: str, status: str) -> dict[str, Any]:
-    updated = set_status(project, comment_id, status)
-    selected = next((c["version"] for c in updated["comments"] if c["id"] == comment_id), updated.get("selected_version", "v1"))
-    updated["selected_version"] = selected
-    save_project(updated)
-    return updated
+def change_status_atomic(comment_id: str, status: str, base_revision: str = "") -> dict[str, Any]:
+    def action(current: dict[str, Any] | None, revision: str | None) -> tuple[dict[str, Any], dict[str, Any]]:
+        project = current or seed_project()
+        _check_revision(base_revision, revision)
+        updated = set_status(project, comment_id, status)
+        selected = next(
+            (c["version"] for c in updated["comments"] if c["id"] == comment_id),
+            updated.get("selected_version", "v1"),
+        )
+        updated["selected_version"] = selected
+        return updated, build_result(updated, selected)
+
+    return _mutate(action)
 
 
-def import_project_version(project: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
-    updated = add_version(project, **kwargs)
-    updated["selected_version"] = updated["versions"][-1]["id"]
-    save_project(updated)
-    return updated
+def import_project_version_atomic(
+    filename: str, url: str, duration_ms: int, sha256: str, note: str = "", base_revision: str = ""
+) -> dict[str, Any]:
+    def action(current: dict[str, Any] | None, revision: str | None) -> tuple[dict[str, Any], dict[str, Any]]:
+        project = current or seed_project()
+        _check_revision(base_revision, revision)
+        updated = add_version(project, filename, url, duration_ms, sha256, note)
+        updated["selected_version"] = updated["versions"][-1]["id"]
+        return updated, build_result(updated, updated["selected_version"])
+
+    return _mutate(action)
 
 
 def view(project: dict[str, Any], selected_version: str | None = None) -> dict[str, Any]:
@@ -143,6 +179,7 @@ def current_result(project: dict[str, Any], selected_version: str | None = None)
 
 
 __all__ = [
-    "DomainError", "ensure_project", "save_project", "reset_project", "add_project_comment",
-    "change_status", "import_project_version", "view", "current_result", "ROOT",
+    "DomainError", "ensure_project", "save_project", "reset_project",
+    "add_project_comment_atomic", "change_status_atomic", "import_project_version_atomic",
+    "view", "current_result", "ROOT",
 ]

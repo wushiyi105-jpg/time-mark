@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from time_mark.adapters.db import store
-from time_mark.iface.web import app
+from time_mark.iface.web import UPLOAD_DIR, app
 
 
 def test_landing_and_workbench_render_real_video():
@@ -93,3 +93,70 @@ def test_bad_upload_content_is_rejected():
                       data={"duration_ms": "3000"})
     assert bad.status_code == 400
     assert "不是可播放" in bad.text
+
+
+def _upload_names() -> set[str]:
+    return {path.name for path in UPLOAD_DIR.iterdir() if path.name.startswith("upload-")}
+
+
+def test_declared_duration_mismatch_is_rejected_without_upload_or_version():
+    client = TestClient(app)
+    before = _upload_names()
+    sample = Path(__file__).resolve().parents[1] / "static" / "videos" / "review-v1.mp4"
+    response = client.post(
+        "/app/versions",
+        files={"file": ("wrong-duration.mp4", sample.read_bytes(), "video/mp4")},
+        data={"duration_ms": "9000", "note": "故意写错时长"},
+    )
+    assert response.status_code == 400
+    assert "不一致" in response.text
+    assert "00:12.000" in response.text
+    assert _upload_names() == before
+    assert len(client.get("/app?version=v2").text) > 0
+
+
+def test_corrupt_ftyp_file_is_rejected_by_decoder_and_cleaned_up():
+    client = TestClient(app)
+    before = _upload_names()
+    corrupt = b"\x00\x00\x00\x18ftypisom\x00\x00\x00\x00isomiso2" + b"\x00" * 40
+    response = client.post(
+        "/app/versions",
+        files={"file": ("corrupt.mp4", corrupt, "video/mp4")},
+        data={"duration_ms": "3000"},
+    )
+    assert response.status_code == 400
+    assert "不是可播放" in response.text
+    assert _upload_names() == before
+
+
+def test_valid_video_imports_with_actual_probed_duration():
+    client = TestClient(app)
+    sample = Path(__file__).resolve().parents[1] / "assets" / "time-mark-import-demo-v3.mp4"
+    response = client.post(
+        "/app/versions",
+        files={"file": ("demo-v3.mp4", sample.read_bytes(), "video/mp4")},
+        data={"duration_ms": "8000", "note": "服务端实测 8 秒"},
+    )
+    assert response.status_code == 200
+    assert "V3 导入版" in response.text
+    assert "00:08.000" in response.text
+
+
+def test_stale_form_conflict_returns_409_and_keeps_latest_comment():
+    client = TestClient(app)
+    page = client.get("/app?version=v2")
+    revision = page.text.split('name="base_revision" value="', 1)[1].split('"', 1)[0]
+    first = client.post("/app/comments", data={
+        "version": "v2", "start_ms": "6100", "end_ms": "6900", "kind": "声音",
+        "text": "A 页面先提交", "base_revision": revision,
+    }, follow_redirects=False)
+    assert first.status_code == 303
+    stale = client.post("/app/comments", data={
+        "version": "v2", "start_ms": "6100", "end_ms": "6900", "kind": "声音",
+        "text": "B 页面拿旧修订号", "base_revision": revision,
+    })
+    assert stale.status_code == 409
+    assert "页面已更新" in stale.text
+    latest_page = client.get("/app?version=v2")
+    assert "A 页面先提交" in latest_page.text
+    assert "B 页面拿旧修订号" not in latest_page.text
