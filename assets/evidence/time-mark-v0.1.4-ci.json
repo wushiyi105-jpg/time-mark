@@ -1,0 +1,56 @@
+{
+  "repository": "wushiyi105-jpg/time-mark",
+  "workflow": "test",
+  "event": "push",
+  "branch": "master",
+  "run_id": 46626145241,
+  "run_attempt": 1,
+  "run_url": "https://github.com/wushiyi105-jpg/time-mark/actions/runs/46626145241",
+  "head_sha": "2b16d8634b3f470a5ccf3609ac01b1e215db7211",
+  "conclusion": "success",
+  "job": {
+    "id": 142568272283,
+    "name": "test",
+    "conclusion": "success",
+    "started_at": "2026-12-01T10:23:54Z",
+    "completed_at": "2026-12-01T10:24:27Z"
+  },
+  "tests": {
+    "collected": 24,
+    "passed": 24,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_seconds": "4.152"
+  },
+  "coverage": {
+    "line_rate": 0.7665,
+    "lines_valid": 865,
+    "lines_covered": 663,
+    "gate": 0.70
+  },
+  "artifact": {
+    "id": 15475181613,
+    "name": "pytest-report",
+    "size_in_bytes": 5088,
+    "digest": "sha256:0fccacfedfab61c13994f85008a5af529db0eef7f612978e52d28157b3cf90d9",
+    "files": {
+      "pytest.xml": {
+        "bytes": 3027,
+        "sha256": "0db9085ecde10babecd566f243a35667e6547152eddadea74bab68c86c74d68c"
+      },
+      "pytest.log": {
+        "bytes": 2530,
+        "sha256": "ea42dd307e8de7db849743ff1dfefa05ac71b4f1acfef015bebc4bb7a29e8b02"
+      },
+      "coverage.xml": {
+        "bytes": 34635,
+        "sha256": "fc14ff2b64dd670b4881ae4a9840d4a72abdbee816eb74720004bd2e3a4c314e"
+      },
+      "legacy-upgrade.log": {
+        "bytes": 368,
+        "sha256": "f3a5c1df5fe05e34e6571ff311f2fc2e483bca6f57cec735e60c60af67ef9c1b"
+      }
+    }
+  }
+}
