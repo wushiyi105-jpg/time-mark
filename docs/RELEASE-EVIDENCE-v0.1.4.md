@@ -3,8 +3,10 @@
 ## 代码与 CI
 
 - 代码提交：`2b16d8634b3f470a5ccf3609ac01b1e215db7211`
-- 证据/文档提交与 tag target：本文所在的 docs 提交（tag `v0.1.4` 指向该提交，可用 `git rev-parse v0.1.4^{commit}` 核验）
-- Actions：run [`46626145241`](https://github.com/wushiyi105-jpg/time-mark/actions/runs/46626145241)，job `142568272283`，head `2b16d86`，attempt 1，conclusion success。
+- 证据/文档提交与 tag target：`2a4643da022ae0befdcb85a6954cb533471edda8`（tag `v0.1.4` 指向该提交）
+- Annotated tag object：`7886653f81fcff1121087084f78ed197ac7c0fb0`；target commit：`2a4643da022ae0befdcb85a6954cb533471edda8`。
+- 代码提交 Actions：run [`46626145241`](https://github.com/wushiyi105-jpg/time-mark/actions/runs/46626145241)，job `142568272283`，head `2b16d86`，attempt 1，conclusion success。
+- tag Actions：run [`46626904273`](https://github.com/wushiyi105-jpg/time-mark/actions/runs/46626904273)，job `142570917550`，head `2a4643d`，attempt 1，conclusion success；artifact `pytest-report` ID `15474128389`，5,088 bytes，digest `sha256:a61385d4e25233275e152a26d39e3401e21993479a0109952ac2e161c3dbc56d`。
 - JUnit：24 tests / 0 failures / 0 errors / 0 skipped；`pytest.xml` 3,027 bytes，SHA-256 `0db9085ecde10babecd566f243a35667e6547152eddadea74bab68c86c74d68c`。
 - Coverage：`line-rate=0.7665`（663/865），`coverage.xml` 34,635 bytes，SHA-256 `fc14ff2b64dd670b4881ae4a9840d4a72abdbee816eb74720004bd2e3a4c314e`。
 - Artifact `pytest-report` ID `15475181613`，5,088 bytes，GitHub digest `sha256:0fccacfedfab61c13994f85008a5af529db0eef7f612978e52d28157b3cf90d9`；含 `pytest.xml`、`pytest.log`、`coverage.xml`、`legacy-upgrade.log`。
@@ -31,7 +33,11 @@
 
 ## Release 发布与下载核验
 
-本轮发布后回填：Release ID、发布时间、资产上传状态、GitHub API digest 与下载复算结果。
+- Release ID `464604385`，页面 `https://github.com/wushiyi105-jpg/time-mark/releases/tag/v0.1.4`，published `2026-12-01T10:29:25Z`，非 draft、非 prerelease。
+- 9 个资产全部 `state=uploaded`；GitHub API 的 `digest` 与上表 9 个 SHA-256 全部一致。
+- 实际下载 9/9 个资产并重算 SHA-256：9 个文件与本地 staging 一致；其中 8 个清单内文件与 `time-mark-v0.1.4-sha256.txt` 一致，清单自身与 API digest 一致（清单不包含自身，属预期）。
+- 下载的 `time-mark-v0.1.4-ci-pytest.xml` 复算 24 tests / 0 failures / 0 errors / 0 skipped；`time-mark-v0.1.4-ci-coverage.xml` 复算 663/865、`line-rate=0.7665`。
+- 下载的 `time-mark-v0.1.4-screenshots.zip` 有 4 个条目，逐项 SHA-256 与 UI JSON 一致；手机截图是 390×844 浏览器视口模拟。
 
 ## 标签与边界
 
