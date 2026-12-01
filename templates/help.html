@@ -11,6 +11,7 @@
       <li>在右侧标已处理 / 送复核；导出 CSV 或 Markdown 给剪辑师。每次操作写入快照，可回查。</li>
     </ol>
     <h3>数据在哪</h3><p>默认在 <code>data/time-mark.db</code>，视频在 <code>static/videos</code>，上传的新版本在 <code>data/uploads</code>。可用 <code>TIME_MARK_DB</code> 改数据库路径；压缩包不复制模型 Key。</p>
+    <h3>导入视频</h3><p>支持 MP4 / WebM / MOV / M4V，≤ 50 MB。服务端会实际解码视频流；纯音频 MP4/WebM、零帧视频和损坏文件会被拒绝，不登记版本，也不保留临时文件。</p>
     <h3>模型没接入</h3><p>AI 助手只提出候选字段；没配置模型时保留原文，直接手填。真实连接由使用者自己填 Base URL、模型名和 Key 后测试。</p>
     <h3>支持</h3><p>在 GitHub 仓开 Issue，附快照 ID、版本号和复现步骤；不要贴 Key 或未脱敏的客户视频。</p>
     <h3 id="project-author">作者与联系</h3>

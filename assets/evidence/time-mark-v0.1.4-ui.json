@@ -1,0 +1,98 @@
+{
+  "generated_at": "2026-12-01T10:20:48.841944+00:00",
+  "base_url": "http://127.0.0.1:8044",
+  "db": "D:\\agent-portfolio\\_new24\\_tmp\\time-mark-v014\\time-mark.db",
+  "db_bytes": 49152,
+  "browser": {
+    "engine": "Microsoft Edge",
+    "version": "158.0.4370.45",
+    "headless": true
+  },
+  "screenshots": [
+    {
+      "name": "time-mark-v0.1.4-workbench-1280.png",
+      "bytes": 272816,
+      "sha256": "f916480af2d34e51f6f47735ec51f3bb2c2d411cd4ca4fd4fdf2f7401c1d5469",
+      "width": 1280,
+      "height": 1000
+    },
+    {
+      "name": "time-mark-v0.1.4-audio-mp4-1280.png",
+      "bytes": 264918,
+      "sha256": "71ad78195f77159c79719b1b521197899b85abfa364c22c4777013c44d8cdd5d",
+      "width": 1280,
+      "height": 1000
+    },
+    {
+      "name": "time-mark-v0.1.4-workbench-390.png",
+      "bytes": 76433,
+      "sha256": "77ab8d712ce224f1e51de5e6bf86065a25b84fbe59245e5ae4dea4f2b994d6d5",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "name": "time-mark-v0.1.4-audio-webm-390.png",
+      "bytes": 77072,
+      "sha256": "3f510afa31b25a4182daf2743e97f53c5be930dd83ec12c5ca1889b8903470a3",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "upload": {
+    "fixtures": {
+      "audio-only.mp4": {
+        "bytes": 17610,
+        "sha256": "d690a88d9899349dbf6b80627b9bcebdbb7046d31dc01bad171dea538c7cda0f"
+      },
+      "audio-only.webm": {
+        "bytes": 11009,
+        "sha256": "961a569215d27883e0246dc8ce60b4d3b1dfb5c64542c2269572c57ff2c9eef4"
+      }
+    },
+    "desktop_mp4": {
+      "file": "audio-only.mp4",
+      "status": 400,
+      "url": "http://127.0.0.1:8044/app?version=v2",
+      "body_has_audio_error": true,
+      "body_excerpt": "TM\nTime Mark\n视频审片 · 按版本落点\n审片台\n快照\nAI 助手\n模型设置\n帮助\n审片项目 / NIGHT FLIGHT\n《夜航测试片》审片室\n\n夜航短片组 · 5 条意见 · 更新于 2026-11-29 06:10\n\nV1 初剪\n00:12.000 · 3 条\nV2 复剪\n00:10.000 · 2 条\n导出修改单\nMarkdown\n文件没有视频画面；纯音频不能作为审片版本\nPLAYING · V2\nV2 复剪\n00:00.000/ 00:10.000\n版本备注：10 秒复剪，结尾镜头已删\nV2 复剪\n待处理\n待复核\n已处理\n点色块跳转；下方可把播放位置写成意见区间\n加一条时间点意见\n绑定 V2 复剪\n版本\n起点 MS\n终点 MS\n类别\n画面\n声音\n字幕\n剪辑\n意见原文\n00:02.000 – 00:03.000\n从播放位置取起点\n取终点\n加入意见\n\n本地规则校验：终点必须晚于起点且不超出视频时长；非法值会保留输入并提示。\n\n导入新视频版本 MP4 / WebM / MOV · ≤ 50 MB\n视频文件\n版本备注\naudio-only.mp4 · 0.0 MB · 00"
+    },
+    "mobile_webm": {
+      "file": "audio-only.webm",
+      "status": 400,
+      "url": "http://127.0.0.1:8044/app?version=v2",
+      "body_has_audio_error": true,
+      "body_excerpt": "TM\nTime Mark\n视频审片 · 按版本落点\n审片台\n快照\nAI 助手\n模型设置\n帮助\n审片项目 / NIGHT FLIGHT\n《夜航测试片》审片室\n\n夜航短片组 · 5 条意见 · 更新于 2026-11-29 06:10\n\nV1 初剪\n00:12.000 · 3 条\nV2 复剪\n00:10.000 · 2 条\n导出修改单\nMarkdown\n文件没有视频画面；纯音频不能作为审片版本\nPLAYING · V2\nV2 复剪\n00:00.000/ 00:10.000\n版本备注：10 秒复剪，结尾镜头已删\nV2 复剪\n待处理\n待复核\n已处理\n加一条时间点意见\n绑定 V2 复剪\n版本\n起点 MS\n终点 MS\n类别\n画面\n声音\n字幕\n剪辑\n意见原文\n00:02.000 – 00:03.000\n从播放位置取起点\n取终点\n加入意见\n\n本地规则校验：终点必须晚于起点且不超出视频时长；非法值会保留输入并提示。\n\n导入新视频版本 MP4 / WebM / MOV · ≤ 50 MB\n视频文件\n版本备注\naudio-only.webm · 0.0 MB · 00:02.008\n登记为新版本\nCOMME"
+    },
+    "uploads_before": [
+      "upload-31f94274ded2.mp4",
+      "upload-502a1a44aab1.mp4",
+      "upload-60a302769c2f.mp4",
+      "upload-632ab01d358a.mp4",
+      "upload-81939cfd972e.mp4",
+      "upload-9a16e2dbdd86.mp4",
+      "upload-9e7fa447220e.mp4"
+    ],
+    "uploads_after": [
+      "upload-31f94274ded2.mp4",
+      "upload-502a1a44aab1.mp4",
+      "upload-60a302769c2f.mp4",
+      "upload-632ab01d358a.mp4",
+      "upload-81939cfd972e.mp4",
+      "upload-9a16e2dbdd86.mp4",
+      "upload-9e7fa447220e.mp4"
+    ],
+    "residue_unchanged": true
+  },
+  "records": {
+    "before": 6,
+    "after": 6,
+    "unchanged": true,
+    "latest_versions": 2
+  },
+  "boundaries": [
+    "手机为 Playwright + Microsoft Edge 390×844 模拟，不是真机。",
+    "真实用户 0、真实模型 Key 0；未调用模型。",
+    "本机无 Docker，本轮不声明 Docker。",
+    "纯音频样本由 ffmpeg 生成，仅用于类型边界验证。"
+  ]
+}

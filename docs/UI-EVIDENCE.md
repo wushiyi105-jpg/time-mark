@@ -1,4 +1,19 @@
-# UI 证据 · v0.1.3
+# UI 证据
+
+## v0.1.4 纯音频拒绝
+
+v0.1.4 用同一套真实服务 + Playwright + Microsoft Edge headless 补了 4 张同提交截图：桌面 1280 工作台、桌面纯音频 MP4 400 页、手机 390 工作台、手机纯音频 WebM 400 页。服务使用本轮临时库 `D:\agent-portfolio\_new24\_tmp\time-mark-v014\time-mark.db`（仓库外，不随仓库提交），完整尺寸、字节数、SHA-256 和上传前后记录数见 `assets/evidence/time-mark-v0.1.4-ui.json`。
+
+| 文件 | 视口 | 页面 / 状态 |
+| --- | --- | --- |
+| `time-mark-v0.1.4-workbench-1280.png` | 1280×1000 | V2 审片台，真实 10 秒视频 |
+| `time-mark-v0.1.4-audio-mp4-1280.png` | 1280×1000 | 纯音频 MP4 上传后 400，显示“纯音频不能作为审片版本” |
+| `time-mark-v0.1.4-workbench-390.png` | 390×844 | 手机审片台 |
+| `time-mark-v0.1.4-audio-webm-390.png` | 390×844 | 纯音频 WebM 上传后 400，显示“纯音频不能作为审片版本” |
+
+量值：两次上传都返回 400；上传前后 `upload-*` / `probe-*` 集合一致，`review-project` 记录数一致，版本数未增加。纯音频样本是 2 秒 AAC MP4（17,610 bytes）与 Opus WebM（11,009 bytes），不是视频截图伪造。
+
+## v0.1.3 审片流程
 
 v0.1.3 共 19 张真实浏览器截图和 1 段手机流程录屏，均由 Playwright 1.65 驱动 Microsoft Edge 158.0.4370.45 headless，对本机 `http://127.0.0.1:8044` 真实服务截取。服务库为 `data/evidence-v0.1.3.db`，不是静态样张；完整尺寸、字节数和 SHA-256 见 `assets/evidence/time-mark-v0.1.3-ui.json`。
 

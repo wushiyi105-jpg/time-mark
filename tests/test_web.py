@@ -2,9 +2,11 @@ import csv
 import io
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from time_mark.adapters.db import store
+from time_mark.app.review import ensure_project
 from time_mark.iface.web import UPLOAD_DIR, app
 
 
@@ -96,7 +98,10 @@ def test_bad_upload_content_is_rejected():
 
 
 def _upload_names() -> set[str]:
-    return {path.name for path in UPLOAD_DIR.iterdir() if path.name.startswith("upload-")}
+    return {
+        path.name for path in UPLOAD_DIR.iterdir()
+        if path.name.startswith("upload-") or path.name.startswith("probe-")
+    }
 
 
 def test_declared_duration_mismatch_is_rejected_without_upload_or_version():
@@ -127,6 +132,28 @@ def test_corrupt_ftyp_file_is_rejected_by_decoder_and_cleaned_up():
     assert response.status_code == 400
     assert "不是可播放" in response.text
     assert _upload_names() == before
+
+
+@pytest.mark.parametrize(
+    ("filename", "mime"),
+    [("audio-only.mp4", "video/mp4"), ("audio-only.webm", "video/webm")],
+)
+def test_audio_only_upload_is_rejected_without_version_or_residue(filename: str, mime: str):
+    client = TestClient(app)
+    before_uploads = _upload_names()
+    before_records = len(store.list("review-project", 100))
+    before_versions = len(ensure_project()["versions"])
+    sample = Path(__file__).resolve().parent / "fixtures" / filename
+    response = client.post(
+        "/app/versions",
+        files={"file": (filename, sample.read_bytes(), mime)},
+        data={"duration_ms": "2000", "note": "纯音频，不应登记"},
+    )
+    assert response.status_code == 400
+    assert "纯音频" in response.text
+    assert _upload_names() == before_uploads
+    assert len(store.list("review-project", 100)) == before_records
+    assert len(ensure_project()["versions"]) == before_versions
 
 
 def test_valid_video_imports_with_actual_probed_duration():
