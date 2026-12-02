@@ -1,5 +1,13 @@
 # 变更记录
 
+## 0.1.5 · 2026-12-02
+
+- 新增 AI 审片复核台：`app/ai_review.py` 组装意见上下文、四个受限工具（`project_context`/`pending_comments`/`comment_context`/`review_basis`）、引用解析、判断/解释/备忘录校验与最多 5 步规划收口。
+- 模型端口与 OpenAI 兼容适配器补 `plan_trace/judge_trace/explain_trace/generate_memo`；复核草稿复用旧 `records` 表，备忘录保存走 `expected_revision` 乐观锁，409 保留本次编辑并回填当前 revision。
+- 新增四提示词、复核页模板与复核样式；`tests/test_ai_review.py` 覆盖上下文计数与排除、问题分支工具链、干净分支收口、Web 发起/保存/409 回填/再保存/Markdown 导出。
+- 本机 28/28 通过，coverage 75%；`ruff check .` 通过，`mypy time_mark` 19 个源文件 0 问题。
+- 边界：手机证据为 Playwright 390×844 视口模拟，不是真机；真实模型连接、真实用户试用与弱网未验证；本地测试桩只证明协议与业务集成。
+
 ## 0.1.4 · 2026-12-01
 
 - 视频导入改为强制映射并解码 `0:v:0` 视频流，同时读取 ffmpeg 的 `frame=` 进度；至少解出一帧视频才允许登记。

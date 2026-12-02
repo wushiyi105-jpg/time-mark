@@ -12,6 +12,7 @@
     <div class="snapshot-actions">
       <a class="btn small" href="/app/records/{{ rec.id }}.csv">下载当时 CSV</a>
       <a class="btn ghost small" href="/app/records/{{ rec.id }}.md">Markdown</a>
+      <a class="btn ghost small" href="/app/records/{{ rec.id }}/review">AI 复核</a>
       <a class="btn ghost small" href="/app?version={{ data.selected_id if data else 'v2' }}">回当前项目</a>
     </div>
   </section>

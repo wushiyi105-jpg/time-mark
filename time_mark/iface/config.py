@@ -6,7 +6,7 @@ PRODUCT: dict[str, Any] = {
   "scope": "local",
   "slug": "time-mark",
   "pkg": "time_mark",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "cn": "时间点意见",
   "kicker": "视频审片 · 按版本落点",
   "headline": "这条意见，属于旧版第 9.2 秒。",
