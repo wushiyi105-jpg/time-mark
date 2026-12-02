@@ -15,5 +15,5 @@
 
 - 本机：28/28 通过，coverage 75%；`ruff check .` 通过；`mypy time_mark` 19 个源文件 0 问题。
 - UI 证据：`scripts/capture_review_v015.py` 起真实 uvicorn + 本地桩，Chromium 抓 6 张截图、复核 UI JSON、复核 Markdown 与桩轨迹；见 `docs/V0.1.5-VERIFICATION.md`。
-- 代码提交与 master CI run 号在推送并回读后补写；tag 与 Release 并入整批交付阶段统一处理。
+- 代码提交 `1fb74f3`，master CI run [`46902751950`](https://github.com/wushiyi105-jpg/time-mark/actions/runs/46902751950) success：28/28 通过，coverage `line-rate=0.7512`；tag 与 Release 并入整批交付阶段统一处理。
 - 边界：手机为 Playwright 视口模拟，不是真机；真实模型 Key、真实用户试用、弱网/旧安卓未验证；本地桩不代表真实模型输出质量。
