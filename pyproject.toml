@@ -1,6 +1,6 @@
 [project]
 name = "time-mark"
-version = "0.1.5"
+version = "0.1.6"
 description = "按视频版本和毫秒位置落点的审片意见工作台。"
 readme = "README.md"
 requires-python = ">=3.10"
