@@ -36,8 +36,11 @@ class MemoryStore:
 
     def save(self, kind, status, fields, result, record_id):
         self.rows[record_id] = {
-            "id": record_id, "kind": kind, "status": status,
-            "fields": copy.deepcopy(fields), "result": copy.deepcopy(result),
+            "id": record_id,
+            "kind": kind,
+            "status": status,
+            "fields": copy.deepcopy(fields),
+            "result": copy.deepcopy(result),
             "created_at": "2026-12-02T00:00:00+00:00",
         }
         return record_id
@@ -47,14 +50,23 @@ class MemoryStore:
         return copy.deepcopy(row) if row else None
 
     def list(self, kind, limit=20):
-        return [{"id": row["id"], "status": row["status"], "summary": row["result"].get("summary", ""),
-                 "created_at": row["created_at"]}
-                for row in self.rows.values() if row["kind"] == kind][:limit]
+        return [
+            {
+                "id": row["id"],
+                "status": row["status"],
+                "summary": row["result"].get("summary", ""),
+                "created_at": row["created_at"],
+            }
+            for row in self.rows.values()
+            if row["kind"] == kind
+        ][:limit]
 
     def save_review(self, source_record_id, result):
         review_id = "rev-" + uuid.uuid4().hex[:12]
         self.rows[review_id] = {
-            "id": review_id, "kind": "time-review", "status": "draft",
+            "id": review_id,
+            "kind": "time-review",
+            "status": "draft",
             "fields": {"source_record_id": source_record_id, "revision": 1},
             "result": copy.deepcopy(result),
             "created_at": "2026-12-02T00:00:00+00:00",
@@ -91,8 +103,11 @@ class FakeReviewModel:
         if last["tool"] == "pending_comments":
             open_items = [c for c in context["comments"] if c["status"] != "已处理"]
             if open_items:
-                return {"action": "comment_context", "args": {"comment_id": open_items[0]["id"]},
-                        "reason": "读取第一条未结意见"}
+                return {
+                    "action": "comment_context",
+                    "args": {"comment_id": open_items[0]["id"]},
+                    "reason": "读取第一条未结意见",
+                }
             return {"action": "review_basis", "args": {}, "reason": "读取关闭依据"}
         if last["tool"] == "comment_context":
             return {"action": "review_basis", "args": {}, "reason": "读取关闭依据"}
@@ -164,7 +179,11 @@ def test_run_review_uses_tool_results_and_injects_pending_notice():
     review = run_review(_problem_record(), FakeReviewModel(), model_label="fake")
     assert review["counts"]["problems"] >= 1
     assert [step["tool"] for step in review["tool_trace"]] == [
-        "project_context", "pending_comments", "comment_context", "review_basis", "finish",
+        "project_context",
+        "pending_comments",
+        "comment_context",
+        "review_basis",
+        "finish",
     ]
     assert review["judgment"]["severity"] == "high"
     assert any(item["source"] == "comment:C1.text" for item in review["judgment"]["citations"])
@@ -209,25 +228,40 @@ def test_review_page_save_conflict_and_markdown(tmp_path, monkeypatch):
     assert page.text.count('class="review-table trace"') == 1
 
     body = "人工复核：先逐条改片回执，再关闭审片单。"
-    saved = client.post(f"/app/reviews/{review_id}/memo", data={
-        "memo_body": body, "expected_revision": "1",
-    }, follow_redirects=False)
+    saved = client.post(
+        f"/app/reviews/{review_id}/memo",
+        data={
+            "memo_body": body,
+            "expected_revision": "1",
+        },
+        follow_redirects=False,
+    )
     assert saved.status_code == 303
     page = client.get(f"/app/reviews/{review_id}?saved=1")
     assert "复核备忘录已保存" in page.text
     assert body in page.text
 
-    stale = client.post(f"/app/reviews/{review_id}/memo", data={
-        "memo_body": "旧页面这次编辑不能丢。", "expected_revision": "1",
-    }, follow_redirects=False)
+    stale = client.post(
+        f"/app/reviews/{review_id}/memo",
+        data={
+            "memo_body": "旧页面这次编辑不能丢。",
+            "expected_revision": "1",
+        },
+        follow_redirects=False,
+    )
     assert stale.status_code == 409
     assert "旧页面这次编辑不能丢" in stale.text
     assert "可直接再次保存" in stale.text
     assert 'name="expected_revision" value="2"' in stale.text
 
-    recovered = client.post(f"/app/reviews/{review_id}/memo", data={
-        "memo_body": "旧页面这次编辑不能丢。", "expected_revision": "2",
-    }, follow_redirects=False)
+    recovered = client.post(
+        f"/app/reviews/{review_id}/memo",
+        data={
+            "memo_body": "旧页面这次编辑不能丢。",
+            "expected_revision": "2",
+        },
+        follow_redirects=False,
+    )
     assert recovered.status_code == 303
 
     exported = client.get(f"/app/reviews/{review_id}.md")
@@ -235,7 +269,58 @@ def test_review_page_save_conflict_and_markdown(tmp_path, monkeypatch):
     assert "旧页面这次编辑不能丢" in exported.text
     assert "comment:C1.text" in exported.text
 
-def test_same_planner_branches_on_real_tool_result():
-    bad = run_review(_problem_record(), FakeReviewModel(), model_label="fake-model")
-    clean = run_review(_clean_record(), FakeReviewModel(), model_label="fake-model")
-    assert bad["tool_trace"][1]["tool"] != clean["tool_trace"][1]["tool"]
+
+class FeedbackModel(FakeReviewModel):
+    """同一条审片项目里按上一步工具的真实返回值改选动作。"""
+
+    def plan_trace(self, context, history):
+        last = history[-1]
+        if last["tool"] == "project_context":
+            return {"action": "pending_comments", "args": {}, "reason": "先读未结意见"}
+        if last["tool"] == "pending_comments":
+            if last.get("error"):
+                return {"action": "finish", "args": {}, "reason": "未结意见读取失败，停止并请人工确认"}
+            items = last.get("result", {}).get("items") or []
+            if items:
+                return {
+                    "action": "comment_context",
+                    "args": {"comment_id": items[0]["id"]},
+                    "reason": "读到未结意见，核对第一条",
+                }
+            return {"action": "review_basis", "args": {}, "reason": "工具返回无未结，改看复核依据"}
+        return {"action": "finish", "args": {}, "reason": "资料足够"}
+
+
+def test_same_planner_branches_on_controlled_tool_result(monkeypatch):
+    import time_mark.app.ai_review as review_mod
+
+    record = _problem_record()
+    real = review_mod.execute_tool
+    mode = {"value": "dirty"}
+
+    def controlled(name, args, context):
+        if name == "pending_comments":
+            if mode["value"] == "error":
+                raise review_mod.ReviewError("未结意见暂时不可读")
+            if mode["value"] == "clean":
+                return {"items": [], "count": 0, "by_status": {}, "summary": "没有未结意见"}
+        return real(name, args, context)
+
+    monkeypatch.setattr(review_mod, "execute_tool", controlled)
+    model = FeedbackModel()
+
+    dirty = run_review(record, model, model_label="fake-model")
+    assert dirty["tool_trace"][1]["tool"] == "pending_comments"
+    assert dirty["tool_trace"][2]["tool"] == "comment_context"
+    assert dirty["tool_trace"][2]["args"]["comment_id"] == dirty["tool_trace"][1]["result"]["items"][0]["id"]
+
+    mode["value"] = "clean"
+    clean = run_review(record, model, model_label="fake-model")
+    assert clean["tool_trace"][1]["result"]["count"] == 0
+    assert clean["tool_trace"][2]["tool"] == "review_basis"
+
+    mode["value"] = "error"
+    failed = run_review(record, model, model_label="fake-model")
+    assert "不可读" in failed["tool_trace"][1]["error"]
+    assert failed["tool_trace"][2]["tool"] == "finish"
+    assert "读取失败" in failed["tool_trace"][2]["summary"]
