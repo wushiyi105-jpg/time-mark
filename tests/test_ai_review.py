@@ -13,6 +13,11 @@ from time_mark.domain.anchors import build_result
 from time_mark.iface import web
 from time_mark.iface.settings_store import SettingsStore
 
+
+def _fp() -> str:
+    from time_mark.iface import web
+    return web.review_task.config_fingerprint(web.settings_store.ai_config() or {})
+
 KIND = "review-project"
 
 
@@ -61,8 +66,8 @@ class MemoryStore:
             if row["kind"] == kind
         ][:limit]
 
-    def save_review(self, source_record_id, result):
-        review_id = "rev-" + uuid.uuid4().hex[:12]
+    def save_review(self, source_record_id, result, review_id=""):
+        review_id = review_id or "rev-" + uuid.uuid4().hex[:12]
         self.rows[review_id] = {
             "id": review_id,
             "kind": "time-review",
@@ -215,7 +220,7 @@ def test_review_page_save_conflict_and_markdown(tmp_path, monkeypatch):
     assert consent.status_code == 200
     assert "复核前确认" in consent.text
 
-    response = client.post("/app/records/rec-ai-test/review", data={"confirm_send": "1"}, follow_redirects=False)
+    response = client.post("/app/records/rec-ai-test/review", data={"confirm_send": "1", "config_fingerprint": _fp()}, follow_redirects=False)
     assert response.status_code == 303
     assert response.headers["location"].startswith("/app/reviews/")
     review_id = response.headers["location"].rsplit("/", 1)[-1]

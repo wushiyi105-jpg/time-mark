@@ -51,6 +51,8 @@ class RevisionConflict(ValueError):
 class SqlStore:
     def save(self, kind: str, status: str, fields: dict[str, Any], result: dict[str, Any], record_id: str) -> str:
         with SessionLocal.begin() as db:
+            if db.get(Record, record_id) is not None:
+                return record_id
             db.add(Record(id=record_id, kind=kind, status=status, fields=fields, result=result))
         return record_id
 
@@ -112,8 +114,11 @@ class SqlStore:
                     "result": row.result, "created_at": row.created_at.isoformat()}
 
     # ---- AI 复核草稿 ----
-    def save_review(self, source_record_id: str, result: dict[str, Any]) -> str:
-        review_id = uuid4().hex[:12]
+    def save_review(self, source_record_id: str, result: dict[str, Any], review_id: str = "") -> str:
+        review_id = review_id or uuid4().hex[:12]
+        with SessionLocal() as db:
+            if db.get(Record, review_id) is not None:
+                return review_id
         fields = {"source_record_id": source_record_id, "revision": 1}
         with SessionLocal.begin() as db:
             db.add(Record(id=review_id, kind="time-review", status="draft",

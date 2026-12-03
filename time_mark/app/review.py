@@ -1,4 +1,5 @@
 """审片台应用服务：项目快照、版本导入、状态流转与导出。"""
+
 from __future__ import annotations
 
 import hashlib
@@ -61,29 +62,59 @@ def seed_project() -> dict[str, Any]:
         ],
         "comments": [
             {
-                "id": "C1", "version": "v1", "start_ms": 2000, "end_ms": 4200,
-                "kind": "画面", "text": "开场灯牌偏灰，提亮半档；桌角穿帮一并修掉。",
-                "status": "待处理", "created_at": "2026-11-28T10:20:00+00:00", "updated_at": "2026-11-28T10:20:00+00:00",
+                "id": "C1",
+                "version": "v1",
+                "start_ms": 2000,
+                "end_ms": 4200,
+                "kind": "画面",
+                "text": "开场灯牌偏灰，提亮半档；桌角穿帮一并修掉。",
+                "status": "待处理",
+                "created_at": "2026-11-28T10:20:00+00:00",
+                "updated_at": "2026-11-28T10:20:00+00:00",
             },
             {
-                "id": "C2", "version": "v1", "start_ms": 7200, "end_ms": 8100,
-                "kind": "声音", "text": "环境声压住旁白，对白轨提高 2 dB。",
-                "status": "已处理", "created_at": "2026-11-28T10:31:00+00:00", "updated_at": "2026-11-28T11:05:00+00:00",
+                "id": "C2",
+                "version": "v1",
+                "start_ms": 7200,
+                "end_ms": 8100,
+                "kind": "声音",
+                "text": "环境声压住旁白，对白轨提高 2 dB。",
+                "status": "已处理",
+                "created_at": "2026-11-28T10:31:00+00:00",
+                "updated_at": "2026-11-28T11:05:00+00:00",
             },
             {
-                "id": "C3", "version": "v1", "start_ms": 9200, "end_ms": 11000,
-                "kind": "剪辑", "text": "旧版结尾镜头；V2 已删，若复用得重新选点。",
-                "status": "待处理", "created_at": "2026-11-28T10:44:00+00:00", "updated_at": "2026-11-28T10:44:00+00:00",
+                "id": "C3",
+                "version": "v1",
+                "start_ms": 9200,
+                "end_ms": 11000,
+                "kind": "剪辑",
+                "text": "旧版结尾镜头；V2 已删，若复用得重新选点。",
+                "status": "待处理",
+                "created_at": "2026-11-28T10:44:00+00:00",
+                "updated_at": "2026-11-28T10:44:00+00:00",
             },
             {
-                "id": "C4", "version": "v2", "start_ms": 4000, "end_ms": 5400,
-                "kind": "字幕", "text": "第二行字幕断句太碎，改成「他没有回头，只是把灯关了」。",
-                "status": "待处理", "created_at": "2026-11-28T21:52:00+00:00", "updated_at": "2026-11-28T21:52:00+00:00",
+                "id": "C4",
+                "version": "v2",
+                "start_ms": 4000,
+                "end_ms": 5400,
+                "kind": "字幕",
+                "text": "第二行字幕断句太碎，改成「他没有回头，只是把灯关了」。",
+                "status": "待处理",
+                "created_at": "2026-11-28T21:52:00+00:00",
+                "updated_at": "2026-11-28T21:52:00+00:00",
             },
             {
-                "id": "C5", "version": "v2", "start_ms": 8000, "end_ms": 9600,
-                "kind": "画面", "text": "结尾黑场多留了半秒，压到 00:09.200 收。",
-                "status": "待复核", "created_at": "2026-11-28T22:00:00+00:00", "updated_at": "2026-11-28T22:02:00+00:00",
+                "id": "C5",
+                "version": "v2",
+                "start_ms": 8000,
+                "end_ms": 9600,
+                "kind": "画面",
+                "text": "结尾黑场多留了半秒，压到 00:09.200 收。",
+                "status": "待复核",
+                "created_at": "2026-11-28T22:00:00+00:00",
+                "updated_at": "2026-11-28T22:02:00+00:00",
             },
         ],
     }
@@ -114,7 +145,9 @@ def _check_revision(base_revision: str, current_revision: str | None) -> None:
         raise DomainError("页面已更新（可能有其他人先提交），请刷新到最新意见后再重试。")
 
 
-def _mutate(action: Callable[[dict[str, Any] | None, str | None], tuple[dict[str, Any], dict[str, Any]]]) -> dict[str, Any]:
+def _mutate(
+    action: Callable[[dict[str, Any] | None, str | None], tuple[dict[str, Any], dict[str, Any]]],
+) -> dict[str, Any]:
     updated, _ = store.mutate(KIND, action)
     return updated
 
@@ -179,7 +212,14 @@ def current_result(project: dict[str, Any], selected_version: str | None = None)
 
 
 __all__ = [
-    "DomainError", "ensure_project", "save_project", "reset_project",
-    "add_project_comment_atomic", "change_status_atomic", "import_project_version_atomic",
-    "view", "current_result", "ROOT",
+    "DomainError",
+    "ensure_project",
+    "save_project",
+    "reset_project",
+    "add_project_comment_atomic",
+    "change_status_atomic",
+    "import_project_version_atomic",
+    "view",
+    "current_result",
+    "ROOT",
 ]
